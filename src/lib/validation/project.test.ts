@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   PROJECT_SUMMARY_MAX_LENGTH,
   PROJECT_TITLE_MAX_LENGTH,
+  mapProjectError,
   validateProject,
   type ProjectInput,
 } from "@/lib/validation/project";
@@ -81,5 +82,13 @@ describe("project validation", () => {
   it("rejects unknown statuses and defaults a blank status", () => {
     expect(validateProject(validProject({ status: "shipped" })).errors.status).toBeDefined();
     expect(validateProject(validProject({ status: "" })).values.status).toBe("in_progress");
+  });
+
+  it("maps expected database failures", () => {
+    expect(mapProjectError({ code: "42P01" }).message).toContain("not available");
+    expect(mapProjectError({ code: "42501" }).message).toContain("permission");
+    expect(mapProjectError({ code: "23514", message: "violates projects_urls" }).message).toContain(
+      "URLs",
+    );
   });
 });

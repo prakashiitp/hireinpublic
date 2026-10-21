@@ -33,15 +33,14 @@ export default async function AccountPage() {
     <section className="border-b border-line">
       <div className="shell py-20">
         <div className="max-w-xl">
-          <Eyebrow>Authentication foundation</Eyebrow>
+          <Eyebrow>Your account</Eyebrow>
 
           <h1 className="mt-6 font-display text-4xl leading-tight text-ink sm:text-5xl">
-            You are signed in
+            Your HireInPublic account
           </h1>
 
           <p className="mt-5 text-sm leading-7 text-muted sm:text-base">
-            This page confirms the GitHub OAuth session and that your profile row is readable under
-            Row Level Security. It is a verification surface, not the finished product.
+            Manage your candidate profile and the projects that make up your public work record.
           </p>
 
           <dl className="mt-8 border-t border-line text-sm">
@@ -68,15 +67,15 @@ export default async function AccountPage() {
               role="alert"
               className="mt-6 border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-warning"
             >
-              Your profile could not be loaded. If this mentions a missing table, the M1 migration
-              has not been applied yet.
+              Your profile could not be loaded. If this mentions a missing table, a database
+              migration has not been applied yet.
             </p>
           ) : null}
 
           {!error && !profile ? (
             <p className="mt-6 border border-line-strong bg-raised px-4 py-3 text-sm text-muted">
-              No profile row was returned. Make sure the M1 migration has been applied and that the
-              `handle_new_user` trigger ran for your account.
+              No profile row was returned. Sign out and back in so the profile trigger can run, or
+              contact support if this continues.
             </p>
           ) : null}
 
@@ -86,6 +85,13 @@ export default async function AccountPage() {
               className="inline-flex min-h-11 items-center justify-center rounded-xs bg-accent px-5 py-3 text-sm font-medium text-canvas transition-colors hover:bg-accent-soft"
             >
               Edit profile
+            </Link>
+
+            <Link
+              href="/account/projects"
+              className="inline-flex min-h-11 items-center justify-center rounded-xs border border-line-strong px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
+            >
+              Manage projects
             </Link>
 
             {profile?.is_public && profile.handle ? (

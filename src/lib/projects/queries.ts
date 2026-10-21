@@ -47,6 +47,33 @@ export const getOwnProjects = cache(async (): Promise<OwnProject[]> => {
 });
 
 /**
+ * Reads one project owned by the signed-in user. RLS and the explicit owner
+ * filter prevent an id from being used to read another candidate's draft.
+ */
+export const getOwnProject = cache(async (id: string): Promise<OwnProject | null> => {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) return null;
+
+  const { data, error } = await supabase
+    .from("projects")
+    .select(
+      "id, title, summary, repository_url, demo_url, status, is_public, created_at, updated_at",
+    )
+    .eq("id", id)
+    .eq("profile_id", user.id)
+    .maybeSingle();
+
+  if (error) return null;
+
+  return data;
+});
+
+/**
  * Reads the public projection for one profile. A missing view (for example,
  * before the M3 migration is applied) returns an empty list rather than taking
  * down the public profile.

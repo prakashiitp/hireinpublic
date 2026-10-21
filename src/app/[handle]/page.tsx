@@ -3,22 +3,15 @@ import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 
 import { ProfileHeader } from "@/components/profile/profile-header";
+import { ProjectStatusBadge } from "@/components/projects/project-status-badge";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { formatWebsiteLabel } from "@/lib/profile/format";
 import { getPublicProfile } from "@/lib/profile/queries";
-import { formatProjectStatus } from "@/lib/projects/format";
 import { getPublicProjects } from "@/lib/projects/queries";
-import type { ProjectStatus } from "@/lib/supabase/database.types";
 import { isValidHandle, normalizeHandle } from "@/lib/validation/profile";
 
 type PublicProfilePageProps = {
   params: Promise<{ handle: string }>;
-};
-
-const projectStatusStyles: Record<ProjectStatus, string> = {
-  planned: "border-line-strong bg-raised text-muted",
-  in_progress: "border-warning/40 bg-warning/10 text-warning",
-  done: "border-verified/40 bg-verified/10 text-verified",
 };
 
 async function resolveHandle(params: PublicProfilePageProps["params"]) {
@@ -116,11 +109,7 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
                       <h2 className="font-display text-2xl leading-snug text-ink">
                         {project.title}
                       </h2>
-                      <span
-                        className={`shrink-0 border px-2.5 py-1 font-mono text-[10px] tracking-[0.14em] uppercase ${projectStatusStyles[project.status]}`}
-                      >
-                        {formatProjectStatus(project.status)}
-                      </span>
+                      <ProjectStatusBadge status={project.status} />
                     </div>
 
                     <p className="mt-3 text-sm leading-7 whitespace-pre-line text-muted">

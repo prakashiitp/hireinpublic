@@ -39,6 +39,13 @@ export type ProjectValidationResult = {
   values: NormalizedProject;
 };
 
+export type ProjectDbError = {
+  code?: string;
+  message?: string;
+  details?: string | null;
+  hint?: string | null;
+};
+
 function isProjectStatus(value: string): value is ProjectStatus {
   return (PROJECT_STATUSES as readonly string[]).includes(value);
 }
@@ -94,4 +101,49 @@ export function validateProject(input: ProjectInput): ProjectValidationResult {
       status: isProjectStatus(status) ? status : "in_progress",
     },
   };
+}
+
+/**
+ * Maps database failures to user-facing project errors. The application
+ * validator catches normal input mistakes; these messages cover constraints,
+ * RLS, and a missing M3 migration.
+ */
+export function mapProjectError(error: ProjectDbError): {
+  fieldErrors?: ProjectFieldErrors;
+  message: string;
+} {
+  const code = error.code ?? "";
+  const text = `${error.message ?? ""} ${error.details ?? ""} ${error.hint ?? ""}`.toLowerCase();
+
+  if (code === "23514") {
+    if (text.includes("projects_urls")) {
+      return { message: "Check the repository and demo URLs and try again." };
+    }
+
+    if (text.includes("projects_text_format")) {
+      return { message: "Project text contains unsupported characters or line breaks." };
+    }
+
+    if (text.includes("projects_text_limits")) {
+      return { message: "Project title or summary is outside the allowed length." };
+    }
+
+    return { message: "Some project details are not valid." };
+  }
+
+  if (code === "42501") {
+    return { message: "You do not have permission to change that project." };
+  }
+
+  if (code === "23503") {
+    return { message: "Your account is not ready yet. Sign in again and retry." };
+  }
+
+  if (code === "42P01") {
+    return {
+      message: "Project records are not available yet. The database migration may not be applied.",
+    };
+  }
+
+  return { message: "Could not save the project. Please try again." };
 }
