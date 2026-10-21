@@ -1,4 +1,5 @@
 export const navigation = [
+  { label: "Projects", href: "/projects" },
   { label: "Why evidence", href: "/#why-evidence" },
   { label: "How it works", href: "/#how-it-works" },
   { label: "Tracks", href: "/#tracks" },
@@ -356,6 +357,7 @@ export const footer = {
     {
       title: "Product",
       links: [
+        { label: "Browse projects", href: "/projects" },
         { label: "Why evidence", href: "/#why-evidence" },
         { label: "How it works", href: "/#how-it-works" },
         { label: "Tracks", href: "/#tracks" },

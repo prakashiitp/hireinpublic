@@ -1,9 +1,16 @@
 import { cache } from "react";
 
+import { normalizeProjectSearch } from "@/lib/projects/search";
 import { createClient } from "@/lib/supabase/server";
-import type { Database } from "@/lib/supabase/database.types";
+import type {
+  AvailabilityStatus,
+  CareerTrack,
+  Database,
+  ProjectStatus,
+} from "@/lib/supabase/database.types";
 
 type ProjectRow = Database["public"]["Tables"]["projects"]["Row"];
+type PublicProfileRow = Database["public"]["Views"]["public_profiles"]["Row"];
 
 export type OwnProject = Pick<
   ProjectRow,
@@ -19,6 +26,15 @@ export type OwnProject = Pick<
 >;
 
 export type PublicProject = Database["public"]["Views"]["public_projects"]["Row"];
+
+export type DiscoverableProject = PublicProject & {
+  display_name: string | null;
+  headline: string | null;
+  primary_track: CareerTrack | null;
+  availability: AvailabilityStatus | null;
+};
+
+export const DISCOVERY_PROJECT_LIMIT = 60;
 
 /**
  * Reads the signed-in user's projects. RLS limits the result; the explicit
@@ -91,3 +107,97 @@ export const getPublicProjects = cache(async (handle: string): Promise<PublicPro
 
   return data;
 });
+
+/**
+ * Reads the newest published projects across public profiles. Search terms are
+ * normalized before use so user input cannot alter the PostgREST filter. Track
+ * filters are resolved against public profiles before the project limit, and
+ * profile data is joined in memory by handle because the public views
+ * intentionally expose no database relationship to embed.
+ */
+export const getDiscoverableProjects = cache(
+  async (
+    search: string,
+    status: ProjectStatus | null,
+    track: CareerTrack | null,
+  ): Promise<DiscoverableProject[]> => {
+    const supabase = await createClient();
+    const term = normalizeProjectSearch(search);
+    const profilesByHandle = new Map<
+      string,
+      Pick<PublicProfileRow, "display_name" | "headline" | "primary_track" | "availability">
+    >();
+    let trackHandles: string[] | null = null;
+
+    // Apply the track filter before the project limit so a narrow track cannot
+    // be hidden behind newer projects from other tracks.
+    if (track) {
+      const { data: profiles, error: profileError } = await supabase
+        .from("public_profiles")
+        .select("handle, display_name, headline, primary_track, availability")
+        .eq("primary_track", track);
+
+      if (profileError) return [];
+
+      trackHandles = [];
+
+      for (const profile of profiles ?? []) {
+        if (!profile.handle) continue;
+
+        trackHandles.push(profile.handle);
+        profilesByHandle.set(profile.handle, profile);
+      }
+
+      if (trackHandles.length === 0) return [];
+    }
+
+    const base = supabase
+      .from("public_projects")
+      .select(
+        "id, handle, title, summary, repository_url, demo_url, status, created_at, updated_at",
+      )
+      .order("created_at", { ascending: false })
+      .limit(DISCOVERY_PROJECT_LIMIT);
+
+    const byTrack = trackHandles ? base.in("handle", trackHandles) : base;
+    const filtered = status ? byTrack.eq("status", status) : byTrack;
+    const searched = term ? filtered.or(`title.ilike.%${term}%,summary.ilike.%${term}%`) : filtered;
+
+    const { data: projects, error } = await searched;
+
+    if (error || !projects?.length) return [];
+
+    if (!track) {
+      const handles = Array.from(
+        new Set(
+          projects.map((project) => project.handle).filter((handle): handle is string => !!handle),
+        ),
+      );
+
+      if (handles.length > 0) {
+        const { data: profiles } = await supabase
+          .from("public_profiles")
+          .select("handle, display_name, headline, primary_track, availability")
+          .in("handle", handles);
+
+        for (const profile of profiles ?? []) {
+          if (profile.handle) {
+            profilesByHandle.set(profile.handle, profile);
+          }
+        }
+      }
+    }
+
+    return projects.map((project) => {
+      const profile = project.handle ? profilesByHandle.get(project.handle) : undefined;
+
+      return {
+        ...project,
+        display_name: profile?.display_name ?? null,
+        headline: profile?.headline ?? null,
+        primary_track: profile?.primary_track ?? null,
+        availability: profile?.availability ?? null,
+      };
+    });
+  },
+);
