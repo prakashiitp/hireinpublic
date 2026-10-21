@@ -5,6 +5,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { EvidenceSourceBadge } from "@/components/evidence/source-badge";
 import { ProfileHeader } from "@/components/profile/profile-header";
 import { ProjectStatusBadge } from "@/components/projects/project-status-badge";
+import { TaskStatusBadge } from "@/components/tasks/task-status-badge";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import {
   getPublicAchievements,
@@ -12,9 +13,10 @@ import {
   getPublicSkills,
   type PublicSkillEvidence,
 } from "@/lib/evidence/queries";
-import { formatPublishedDate, formatWebsiteLabel } from "@/lib/profile/format";
+import { formatPublishedDate, formatTrack, formatWebsiteLabel } from "@/lib/profile/format";
 import { getPublicProfile } from "@/lib/profile/queries";
 import { getPublicProjects } from "@/lib/projects/queries";
+import { getPublicTasks } from "@/lib/tasks/queries";
 import { isValidHandle, normalizeHandle } from "@/lib/validation/profile";
 
 type PublicProfilePageProps = {
@@ -98,9 +100,10 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
     permanentRedirect(`/${handle}`);
   }
 
-  const [profile, projects, skills, achievements, evidence] = await Promise.all([
+  const [profile, projects, tasks, skills, achievements, evidence] = await Promise.all([
     getPublicProfile(handle),
     getPublicProjects(handle),
+    getPublicTasks(handle),
     getPublicSkills(handle),
     getPublicAchievements(handle),
     getPublicSkillEvidence(handle),
@@ -124,6 +127,68 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
               <p className="mt-5 text-base leading-8 whitespace-pre-line text-muted">
                 {profile.bio}
               </p>
+            </div>
+          ) : null}
+
+          {tasks.length > 0 ? (
+            <div className="mt-10 border-t border-line pt-8">
+              <Eyebrow>Work log</Eyebrow>
+              <ol className="mt-6 space-y-4">
+                {tasks.map((task) => {
+                  const completed = formatPublishedDate(task.completed_at);
+                  const target = formatPublishedDate(task.target_date);
+                  const track = formatTrack(task.career_track);
+                  const meta = [
+                    track,
+                    task.status === "completed" && completed ? `Completed ${completed}` : null,
+                    task.status !== "completed" && target ? `Target ${target}` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ");
+
+                  return (
+                    <li key={task.id} className="border border-line bg-surface p-5 sm:p-6">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <h2 className="font-display text-2xl leading-snug text-ink">
+                          {task.title}
+                        </h2>
+                        <TaskStatusBadge status={task.status} />
+                      </div>
+
+                      {meta ? <p className="mt-2 text-sm leading-6 text-muted">{meta}</p> : null}
+
+                      {task.description ? (
+                        <p className="mt-3 text-sm leading-7 whitespace-pre-line text-muted">
+                          {task.description}
+                        </p>
+                      ) : null}
+
+                      {task.reflection ? (
+                        <div className="mt-4 border-l-2 border-line pl-4">
+                          <p className="font-mono text-[10px] tracking-[0.14em] text-faint uppercase">
+                            Reflection
+                          </p>
+                          <p className="mt-1 text-sm leading-7 whitespace-pre-line text-muted">
+                            {task.reflection}
+                          </p>
+                        </div>
+                      ) : null}
+
+                      {task.evidence_url ? (
+                        <a
+                          href={task.evidence_url}
+                          target="_blank"
+                          rel="noreferrer noopener"
+                          className="mt-4 inline-flex max-w-full items-center gap-2 border border-line-strong px-3 py-2 text-xs break-all text-ink transition-colors hover:border-accent hover:text-accent"
+                        >
+                          <ExternalLink aria-hidden="true" className="size-3.5 shrink-0" />
+                          Evidence: {formatWebsiteLabel(task.evidence_url)}
+                        </a>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ol>
             </div>
           ) : null}
 

@@ -25,6 +25,8 @@ export type AvailabilityStatus = "open" | "open_to_opportunities" | "not_looking
 
 export type ProjectStatus = "planned" | "in_progress" | "done";
 
+export type TaskStatus = "todo" | "in_progress" | "completed";
+
 export type EvidenceSource = "self_reported" | "imported" | "verified";
 
 export type Database = {
@@ -133,6 +135,54 @@ export type Database = {
           video_url?: string | null;
           status?: ProjectStatus;
           is_public?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      tasks: {
+        Row: {
+          id: string;
+          profile_id: string;
+          title: string;
+          description: string | null;
+          status: TaskStatus;
+          career_track: CareerTrack | null;
+          target_date: string | null;
+          evidence_url: string | null;
+          reflection: string | null;
+          is_public: boolean;
+          completed_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          profile_id: string;
+          title: string;
+          description?: string | null;
+          status?: TaskStatus;
+          career_track?: CareerTrack | null;
+          target_date?: string | null;
+          evidence_url?: string | null;
+          reflection?: string | null;
+          is_public?: boolean;
+          completed_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          profile_id?: string;
+          title?: string;
+          description?: string | null;
+          status?: TaskStatus;
+          career_track?: CareerTrack | null;
+          target_date?: string | null;
+          evidence_url?: string | null;
+          reflection?: string | null;
+          is_public?: boolean;
+          completed_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -268,6 +318,24 @@ export type Database = {
         };
         Relationships: [];
       };
+      public_tasks: {
+        Row: {
+          id: string;
+          handle: string | null;
+          display_name: string | null;
+          title: string;
+          description: string | null;
+          status: TaskStatus;
+          career_track: CareerTrack | null;
+          target_date: string | null;
+          evidence_url: string | null;
+          reflection: string | null;
+          completed_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Relationships: [];
+      };
       public_skills: {
         Row: {
           id: string;
@@ -316,6 +384,7 @@ export type Database = {
       career_track: CareerTrack;
       availability_status: AvailabilityStatus;
       project_status: ProjectStatus;
+      task_status: TaskStatus;
       evidence_source: EvidenceSource;
     };
     CompositeTypes: {

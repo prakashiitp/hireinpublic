@@ -12,10 +12,11 @@ An evidence-backed professional record for early-career candidates and recruiter
 - Project records with repository, demo and video links
 - Skills and achievements with public/private visibility
 - Skill evidence linked to projects or achievements
-- Public profile pages with public skills, evidence, achievements and projects
+- Tasks with a To do → In progress → Completed work log
+- Public profile pages with public skills, evidence, achievements, projects and a public work log
 - Public project discovery with filters and pagination
 
-Work logs, tasks, streaks, recruiter tooling and rankings are later phases.
+Streaks, focus-sharing, recruiter tooling and rankings are later phases.
 
 ## Requirements
 
@@ -74,14 +75,16 @@ order:
 3. `20261021130000_projects.sql` — M3 project records and discovery
 4. `20261021140000_reserve_projects_handle.sql` — reserves the `/projects` handle
 5. `20261021150000_phase2_evidence.sql` — M4 Phase 2 evidence profile
+6. `20261021160000_tasks.sql` — M5 tasks and the public work log
 
 Rules:
 
 - Apply them in order against a development database first.
 - Back up hosted data before applying anything to a hosted environment.
 - M4 expects M1–M3 to already be applied.
-- The Phase 2 application routes depend on M4; they will not work against a
-  database that only has M1–M3.
+- M5 expects M1–M4 to already be applied.
+- The Phase 2 application routes depend on M4, and `/account/tasks` depends on
+  M5; they will not work against a database that only has M1–M3.
 
 ## Database security tests
 
@@ -90,12 +93,14 @@ run in a disposable development database:
 
 - `supabase/tests/m2_rls.sql` — run after M2, before M4 changes the public view shape
 - `supabase/tests/m4_rls.sql` — run after M4
+- `supabase/tests/m5_rls.sql` — run after M5
 
 Run them as the `postgres` role, for example:
 
 ```bash
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/m2_rls.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/m4_rls.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/m5_rls.sql
 ```
 
 They exercise the real `anon` and `authenticated` roles, RLS policies,
@@ -109,8 +114,10 @@ column-level grants, ownership checks and public views.
 - Public evidence is shown only when the skill, the parent profile and the
   linked project or achievement are all public.
 - Evidence is labelled by provenance: `self_reported`, `imported` or `verified`.
-- Column-level grants keep server-owned fields such as `source`, `role` and
-  `published_at` out of client writes.
+- Tasks are public by default; a per-task private switch and an unpublished
+  profile are the hide paths, and `completed_at` is stamped by the database.
+- Column-level grants keep server-owned fields such as `source`, `role`,
+  `completed_at` and `published_at` out of client writes.
 
 ## Project structure
 
