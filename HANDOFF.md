@@ -107,7 +107,7 @@ evidence, expanded public profile pages and a public work log with tasks.
 
 ## Verification performed
 
-- `npm test` — 6 files, 60 tests passing.
+- `npm test` — 6 files, 62 tests passing.
 - `npm run typecheck` — passed.
 - `npm run lint` — passed.
 - `npm run format:check` — passed.

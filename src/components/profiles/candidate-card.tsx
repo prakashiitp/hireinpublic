@@ -1,7 +1,7 @@
 import Link from "next/link";
 
-import type { DiscoverableCandidate } from "@/lib/profile/queries";
 import { formatTrack, getInitials } from "@/lib/profile/format";
+import type { DiscoverableCandidate } from "@/lib/profile/queries";
 import { cn } from "@/lib/cn";
 
 function Stat({ label, value }: { label: string; value: number }) {
@@ -14,20 +14,21 @@ function Stat({ label, value }: { label: string; value: number }) {
 }
 
 /**
- * A square discovery tile for one public candidate profile. Renders as a
- * single link so the whole block is clickable, with the counts of the
- * candidate's public evidence shown at a glance.
+ * A square discovery tile for one public candidate profile, written for
+ * recruiters: the stack leads, then the role, then the depth of public
+ * evidence. Renders as a single link so the whole block is clickable.
  */
 export function CandidateCard({ candidate }: { candidate: DiscoverableCandidate }) {
   const name = candidate.display_name ?? `@${candidate.handle}`;
   const track = formatTrack(candidate.primary_track);
   const isOpen =
     candidate.availability === "open" || candidate.availability === "open_to_opportunities";
+  const hiddenSkills = Math.max(candidate.skillCount - candidate.topSkills.length, 0);
 
   return (
     <Link
       href={`/${candidate.handle}`}
-      className="group relative flex aspect-square flex-col justify-between overflow-hidden rounded-2xl border border-line bg-surface p-4 transition-colors duration-150 hover:border-accent sm:p-5"
+      className="group relative flex aspect-square flex-col justify-between gap-3 overflow-hidden rounded-2xl border border-line bg-surface p-4 transition-colors duration-150 hover:border-accent sm:p-5"
     >
       <div
         aria-hidden="true"
@@ -79,16 +80,33 @@ export function CandidateCard({ candidate }: { candidate: DiscoverableCandidate 
           @{candidate.handle}
         </p>
         {candidate.headline ? (
-          <p className="mt-2 line-clamp-3 text-xs leading-5 text-muted">{candidate.headline}</p>
+          <p className="mt-2 line-clamp-2 text-xs leading-5 text-muted">{candidate.headline}</p>
         ) : null}
       </div>
 
       <div className="space-y-3">
-        {track ? (
-          <span className="inline-flex border border-line px-2 py-0.5 font-mono text-[9px] tracking-[0.1em] text-muted uppercase">
-            {track}
-          </span>
-        ) : null}
+        <div className="flex flex-wrap gap-1.5">
+          {track ? (
+            <span className="inline-flex rounded-full border border-line px-2 py-0.5 font-mono text-[9px] tracking-[0.08em] text-muted uppercase">
+              {track}
+            </span>
+          ) : null}
+
+          {candidate.topSkills.map((skill) => (
+            <span
+              key={skill}
+              className="inline-flex max-w-full truncate rounded-full border border-accent/30 bg-accent/5 px-2 py-0.5 text-[10px] text-ink"
+            >
+              {skill}
+            </span>
+          ))}
+
+          {hiddenSkills > 0 ? (
+            <span className="inline-flex rounded-full border border-line px-2 py-0.5 font-mono text-[9px] text-faint">
+              +{hiddenSkills}
+            </span>
+          ) : null}
+        </div>
 
         <dl className="flex items-center gap-4 border-t border-line pt-3">
           <Stat label="Projects" value={candidate.projectCount} />

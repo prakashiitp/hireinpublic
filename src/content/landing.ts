@@ -192,11 +192,11 @@ export const recruiters = {
 
 export const candidatesShowcase = {
   eyebrow: "Discover candidates",
-  heading: "Browse real candidate profiles.",
+  heading: "Find candidates by what they've built.",
   intro:
-    "Every public profile is a candidate's actual record — projects, tasks, skills and achievements in one place. New profiles appear here as people publish their work.",
+    "Search public work records by stack, the role you're hiring for, career track and availability. Every result is a real record you can inspect before you reach out.",
   cta: {
-    label: "Browse all candidates",
+    label: "Search candidates",
     href: "/candidates",
   },
   empty: {

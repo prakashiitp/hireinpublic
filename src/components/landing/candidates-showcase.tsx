@@ -2,7 +2,7 @@ import { CandidateCard } from "@/components/profiles/candidate-card";
 import { ButtonLink } from "@/components/ui/button-link";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { candidatesShowcase } from "@/content/landing";
-import { getDiscoverableCandidates } from "@/lib/profile/queries";
+import { NO_CANDIDATE_FILTERS, getDiscoverableCandidates } from "@/lib/profile/queries";
 
 const FEATURED_CANDIDATE_LIMIT = 6;
 
@@ -35,7 +35,7 @@ export function CandidatesShowcaseSkeleton() {
  * never shows fictional people.
  */
 export async function CandidatesShowcase() {
-  const { candidates } = await getDiscoverableCandidates("", null, null, 1);
+  const { candidates } = await getDiscoverableCandidates(NO_CANDIDATE_FILTERS, 1);
   const featured = candidates.slice(0, FEATURED_CANDIDATE_LIMIT);
 
   return (

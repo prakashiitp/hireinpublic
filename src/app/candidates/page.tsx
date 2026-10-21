@@ -3,21 +3,25 @@ import Link from "next/link";
 
 import { CandidateCard } from "@/components/profiles/candidate-card";
 import { Eyebrow } from "@/components/ui/eyebrow";
-import { availabilityLabels, careerTrackLabels } from "@/lib/profile/format";
-import { CANDIDATE_DISCOVERY_PAGE_SIZE, getDiscoverableCandidates } from "@/lib/profile/queries";
-import { CANDIDATE_SEARCH_MAX_LENGTH, normalizeCandidateSearch } from "@/lib/profile/search";
+import { availabilityLabels, careerTrackLabels, targetRoleLabels } from "@/lib/profile/format";
+import {
+  CANDIDATE_DISCOVERY_PAGE_SIZE,
+  getDiscoverableCandidates,
+  type CandidateFilters,
+} from "@/lib/profile/queries";
+import { normalizeLocationFilter, parseSkillTerms } from "@/lib/profile/search";
 import type { AvailabilityStatus, CareerTrack } from "@/lib/supabase/database.types";
-import { AVAILABILITY_STATUSES, CAREER_TRACKS } from "@/lib/validation/profile";
+import { AVAILABILITY_STATUSES, CAREER_TRACKS, TARGET_ROLES } from "@/lib/validation/profile";
 
 export const metadata: Metadata = {
-  title: "Browse candidates — HireInPublic",
+  title: "Find candidates — HireInPublic",
   description:
-    "Explore public work records from students and early-career candidates. Find people by skill, career track and availability, then inspect the evidence behind every claim.",
+    "Search public work records by stack, hiring role, career track, availability and location. Inspect the projects and evidence behind every skill before you reach out.",
   alternates: { canonical: "/candidates" },
   openGraph: {
-    title: "Browse candidates — HireInPublic",
+    title: "Find candidates — HireInPublic",
     description:
-      "Explore public work records from students and early-career candidates. Find people by skill, career track and availability, then inspect the evidence behind every claim.",
+      "Search public work records by stack, hiring role, career track, availability and location. Inspect the projects and evidence behind every skill before you reach out.",
     type: "website",
     url: "/candidates",
   },
@@ -40,23 +44,24 @@ function parseAvailability(value: string | undefined): AvailabilityStatus | null
     : null;
 }
 
+function parseRole(value: string | undefined): string | null {
+  return value && (TARGET_ROLES as readonly string[]).includes(value) ? value : null;
+}
+
 function parsePage(value: string | undefined): number {
   const parsed = Number(value);
 
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : 1;
 }
 
-function buildCandidatePageHref(
-  page: number,
-  query: string,
-  track: CareerTrack | null,
-  availability: AvailabilityStatus | null,
-): string {
+function buildCandidatePageHref(page: number, filters: CandidateFilters): string {
   const parameters = new URLSearchParams();
 
-  if (query) parameters.set("q", query);
-  if (track) parameters.set("track", track);
-  if (availability) parameters.set("availability", availability);
+  if (filters.skills) parameters.set("skills", filters.skills);
+  if (filters.targetRole) parameters.set("role", filters.targetRole);
+  if (filters.track) parameters.set("track", filters.track);
+  if (filters.availability) parameters.set("availability", filters.availability);
+  if (filters.location) parameters.set("location", filters.location);
   if (page > 1) parameters.set("page", String(page));
 
   const search = parameters.toString();
@@ -70,15 +75,24 @@ export default async function CandidatesDiscoveryPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const parameters = await searchParams;
-  const query = normalizeCandidateSearch(first(parameters.q) ?? "");
-  const track = parseTrack(first(parameters.track));
-  const availability = parseAvailability(first(parameters.availability));
+  const filters: CandidateFilters = {
+    skills: parseSkillTerms(first(parameters.skills) ?? "").join(", "),
+    targetRole: parseRole(first(parameters.role)),
+    track: parseTrack(first(parameters.track)),
+    availability: parseAvailability(first(parameters.availability)),
+    location: normalizeLocationFilter(first(parameters.location) ?? ""),
+  };
   const page = parsePage(first(parameters.page));
-  const { candidates, hasMore } = await getDiscoverableCandidates(query, track, availability, page);
-  const hasFilters = Boolean(query || track || availability);
-  const previousHref =
-    page > 1 ? buildCandidatePageHref(page - 1, query, track, availability) : null;
-  const nextHref = hasMore ? buildCandidatePageHref(page + 1, query, track, availability) : null;
+  const { candidates, hasMore } = await getDiscoverableCandidates(filters, page);
+  const hasFilters = Boolean(
+    filters.skills ||
+    filters.targetRole ||
+    filters.track ||
+    filters.availability ||
+    filters.location,
+  );
+  const previousHref = page > 1 ? buildCandidatePageHref(page - 1, filters) : null;
+  const nextHref = hasMore ? buildCandidatePageHref(page + 1, filters) : null;
   const firstResult = (page - 1) * CANDIDATE_DISCOVERY_PAGE_SIZE + 1;
   const lastResult = firstResult + candidates.length - 1;
 
@@ -87,13 +101,14 @@ export default async function CandidatesDiscoveryPage({
       <div className="shell py-16 sm:py-20">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div className="max-w-3xl">
-            <Eyebrow>Discover candidates</Eyebrow>
+            <Eyebrow>For recruiters</Eyebrow>
             <h1 className="mt-6 font-display text-4xl leading-tight text-ink sm:text-5xl">
-              Browse candidates
+              Find candidates by what they&apos;ve built.
             </h1>
             <p className="mt-5 text-base leading-7 text-muted">
-              Every profile here is a public work record — projects, tasks, skills and achievements
-              in one place. Open a candidate to inspect the evidence behind their claims.
+              Search by stack, the role you are hiring for, career track and availability. Every
+              match is a public work record — open it to inspect the projects and the evidence
+              behind each skill.
             </p>
           </div>
 
@@ -110,42 +125,44 @@ export default async function CandidatesDiscoveryPage({
           method="get"
           className="mt-10 border border-line bg-surface p-5 sm:p-6"
         >
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_12rem_13rem_auto] lg:items-end">
-            <div>
+          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+            <div className="lg:col-span-2">
               <label
-                htmlFor="candidate-search"
+                htmlFor="candidate-skills"
                 className="font-mono text-[10px] tracking-[0.14em] text-faint uppercase"
               >
-                Search
+                Skills / stack
               </label>
               <input
-                id="candidate-search"
-                name="q"
-                type="search"
-                defaultValue={query}
-                maxLength={CANDIDATE_SEARCH_MAX_LENGTH}
-                placeholder="Name, handle or headline"
+                id="candidate-skills"
+                name="skills"
+                type="text"
+                defaultValue={filters.skills}
+                placeholder="e.g. React, TypeScript, PostgreSQL"
                 className="mt-2 min-h-11 w-full rounded-xs border border-line-strong bg-canvas px-3 py-2.5 text-sm text-ink placeholder:text-faint focus:border-accent"
               />
+              <p className="mt-2 text-[11px] leading-5 text-faint">
+                Comma-separated. Candidates must have every skill you list.
+              </p>
             </div>
 
             <div>
               <label
-                htmlFor="candidate-track"
+                htmlFor="candidate-role"
                 className="font-mono text-[10px] tracking-[0.14em] text-faint uppercase"
               >
-                Career track
+                Hiring for
               </label>
               <select
-                id="candidate-track"
-                name="track"
-                defaultValue={track ?? ""}
+                id="candidate-role"
+                name="role"
+                defaultValue={filters.targetRole ?? ""}
                 className="mt-2 min-h-11 w-full rounded-xs border border-line-strong bg-canvas px-3 py-2.5 text-sm text-ink focus:border-accent"
               >
-                <option value="">All tracks</option>
-                {CAREER_TRACKS.map((value) => (
+                <option value="">Any role</option>
+                {TARGET_ROLES.map((value) => (
                   <option key={value} value={value}>
-                    {careerTrackLabels[value]}
+                    {targetRoleLabels[value]}
                   </option>
                 ))}
               </select>
@@ -161,7 +178,7 @@ export default async function CandidatesDiscoveryPage({
               <select
                 id="candidate-availability"
                 name="availability"
-                defaultValue={availability ?? ""}
+                defaultValue={filters.availability ?? ""}
                 className="mt-2 min-h-11 w-full rounded-xs border border-line-strong bg-canvas px-3 py-2.5 text-sm text-ink focus:border-accent"
               >
                 <option value="">Any availability</option>
@@ -173,7 +190,46 @@ export default async function CandidatesDiscoveryPage({
               </select>
             </div>
 
-            <div className="flex flex-wrap gap-3">
+            <div>
+              <label
+                htmlFor="candidate-track"
+                className="font-mono text-[10px] tracking-[0.14em] text-faint uppercase"
+              >
+                Career track
+              </label>
+              <select
+                id="candidate-track"
+                name="track"
+                defaultValue={filters.track ?? ""}
+                className="mt-2 min-h-11 w-full rounded-xs border border-line-strong bg-canvas px-3 py-2.5 text-sm text-ink focus:border-accent"
+              >
+                <option value="">All tracks</option>
+                {CAREER_TRACKS.map((value) => (
+                  <option key={value} value={value}>
+                    {careerTrackLabels[value]}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label
+                htmlFor="candidate-location"
+                className="font-mono text-[10px] tracking-[0.14em] text-faint uppercase"
+              >
+                Location
+              </label>
+              <input
+                id="candidate-location"
+                name="location"
+                type="text"
+                defaultValue={filters.location}
+                placeholder="e.g. Bengaluru, Remote"
+                className="mt-2 min-h-11 w-full rounded-xs border border-line-strong bg-canvas px-3 py-2.5 text-sm text-ink placeholder:text-faint focus:border-accent"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-end gap-3 lg:col-span-2">
               <button
                 type="submit"
                 className="inline-flex min-h-11 items-center justify-center rounded-xs bg-accent px-5 py-3 text-sm font-medium text-canvas transition-colors hover:bg-accent-soft"
@@ -185,7 +241,7 @@ export default async function CandidatesDiscoveryPage({
                   href="/candidates"
                   className="inline-flex min-h-11 items-center justify-center rounded-xs border border-line-strong px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
                 >
-                  Clear
+                  Clear all
                 </Link>
               ) : null}
             </div>
@@ -195,7 +251,7 @@ export default async function CandidatesDiscoveryPage({
         <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
           <p aria-live="polite" className="text-sm text-muted">
             {candidates.length === 0
-              ? "No candidates on this page"
+              ? "No candidates match these filters"
               : candidates.length === 1
                 ? `Showing ${firstResult}`
                 : `Showing ${firstResult}–${lastResult}`}
@@ -208,13 +264,13 @@ export default async function CandidatesDiscoveryPage({
         {candidates.length === 0 ? (
           <div className="mt-6 border border-line bg-surface p-8 sm:p-10">
             <h2 className="font-display text-2xl text-ink">
-              {page > 1 ? "No more candidates here" : "No public profiles found"}
+              {page > 1 ? "No more candidates here" : "No candidates match these filters"}
             </h2>
             <p className="mt-3 max-w-xl text-sm leading-7 text-muted">
               {page > 1
                 ? "You may have reached the end of the results."
                 : hasFilters
-                  ? "Try a broader search or remove a filter."
+                  ? "Try removing a filter or broadening the skills you listed."
                   : "Published profiles will appear here as candidates share their work."}
             </p>
             {previousHref ? (
