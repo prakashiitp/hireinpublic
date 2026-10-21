@@ -1,34 +1,38 @@
 export const navigation = [
-  { label: "Projects", href: "/projects" },
-  { label: "Why evidence", href: "/#why-evidence" },
+  { label: "Candidates", href: "/#candidates" },
+  { label: "Recruiters", href: "/#recruiters" },
   { label: "How it works", href: "/#how-it-works" },
-  { label: "Tracks", href: "/#tracks" },
-  { label: "For candidates", href: "/#for-candidates" },
-  { label: "For recruiters", href: "/#for-recruiters" },
+  { label: "Roadmap", href: "/#roadmap" },
+  { label: "Browse projects", href: "/projects" },
 ] as const;
 
 export const navigationCta = {
-  label: "Preview a profile",
-  href: "/#sample-record",
+  label: "Create your profile",
+  href: "/sign-in",
 } as const;
 
 export const hero = {
-  eyebrow: "Public work records for students and early-career talent",
+  eyebrow: "The public work record for students and freshers",
+  headline: {
+    lead: "Make your work visible.",
+    emphasis: "Get discovered for it.",
+  },
   subhead:
-    "HireInPublic helps students and early-career professionals prove what they can do through real projects, work history and evidence — and helps recruiters discover talent by demonstrated skills, across every career track.",
+    "HireInPublic is where students and freshers build a public record of their actual work — projects, tasks, skills and achievements — so recruiters can discover and evaluate them on evidence, not just resumes.",
   primaryCta: {
-    label: "See how it works",
-    href: "#how-it-works",
+    label: "Create your public profile",
+    href: "/sign-in",
   },
   secondaryCta: {
-    label: "Preview a work profile",
+    label: "See a sample profile",
     href: "#sample-record",
   },
-  microcopy: "Illustrative preview. Sign-in, profiles and recruiter tools are in development.",
+  proofPoints: ["Free to start", "Public by default", "Private when you choose"],
+  microcopy: "Sign in with GitHub. No credit card, no gatekeeping.",
 } as const;
 
 export const heroRecord = {
-  recordId: "Public work record / preview",
+  recordId: "Public work record",
   candidate: {
     initials: "AR",
     name: "Ananya Rao",
@@ -45,19 +49,19 @@ export const heroRecord = {
   workLog: {
     label: "Work log",
     title: "Added token-bucket rate limiting",
-    status: "Done",
+    status: "Completed",
     date: "18 Oct 2026",
   },
   note: {
     label: "Recruiter note",
-    text: "The project and work logs show clear trade-off reasoning.",
+    text: "The project and the work log show clear trade-off reasoning.",
   },
 } as const;
 
 export const problem = {
-  eyebrow: "01 / The gap",
-  heading: "A resume records confidence. It rarely records capability.",
-  body: "Students and early-career professionals are not short of ability. They are short of a place to prove it. Recruiters are not short of resumes. They are short of evidence they can inspect.",
+  eyebrow: "The problem",
+  heading: "Resumes say a lot. They prove very little.",
+  body: "Students and freshers have the ability — they just don't have a place to show it. Recruiters have inboxes full of claims and almost no evidence they can inspect.",
   rows: [
     {
       claim: "“Proficient in Python”",
@@ -76,77 +80,138 @@ export const problem = {
       proof: "A threat model and a patched vulnerability write-up.",
     },
   ],
-  closing: "Claims are cheap. Evidence compounds.",
+  closing: "Claims are cheap. Evidence gets people hired.",
 } as const;
 
 export const method = {
-  eyebrow: "02 / How it works",
-  heading: "From work to evidence to opportunity.",
+  eyebrow: "How it works",
+  heading: "Build your record. Prove your skills. Get discovered.",
   steps: [
     {
-      tag: "Projects / Work logs",
-      title: "Build the record.",
-      body: "Add projects, work logs, achievements and links. Tasks and statuses are public by default, with private options for sensitive information.",
+      tag: "Build",
+      title: "Build your record.",
+      body: "Add projects, tasks and work history to a shareable public profile. Every entry is public by default, with a private switch when something is sensitive.",
     },
     {
-      tag: "Skills / Evidence",
-      title: "Prove the skills.",
-      body: "Link every skill to the work that supports it — a project, a work log or an achievement. Add an optional demo video link.",
+      tag: "Prove",
+      title: "Prove your skills.",
+      body: "Link each skill to the work that supports it — a project, a task, an achievement or a demo video. Evidence, not adjectives.",
     },
     {
-      tag: "Discovery / Meetings",
+      tag: "Get discovered",
       title: "Get discovered.",
-      body: "Recruiters search by demonstrated skills and evidence. They shortlist, request a meeting, and the meeting is confirmed only when the candidate accepts.",
+      body: "Recruiters search by demonstrated skill and inspect the evidence behind it. They shortlist, reach out and propose a meeting — you decide what to accept.",
     },
   ],
   link: {
-    label: "Preview the profile",
+    label: "Preview a profile",
     href: "#sample-record",
   },
 } as const;
 
-export const tracks = {
-  eyebrow: "03 / Career tracks",
-  heading: "Built for more than one career track.",
+export const candidates = {
+  eyebrow: "For candidates",
+  heading: "A public record that does the talking.",
   intro:
-    "HireInPublic is designed for students and early-career professionals across disciplines. The first release focuses on work records and discovery; track-specific challenges come later.",
+    "Build once, share anywhere. Everything you add lives on one linkable profile that recruiters can actually read.",
   items: [
     {
-      name: "Software Development",
-      description: "Web, mobile, backend and systems work.",
+      title: "Public profiles",
+      body: "One clean, shareable page for your work — your handle, your track and your availability.",
+      status: "live",
     },
     {
-      name: "AI/ML",
-      description: "Models, experiments and applied machine learning.",
+      title: "Projects",
+      body: "Repositories, live demos and video walkthroughs, each with a short explanation of your choices.",
+      status: "live",
     },
     {
-      name: "Data Science",
-      description: "Analysis, pipelines, statistics and visualisation.",
+      title: "Tasks & work history",
+      body: "A live To do → In progress → Completed work log that shows how you actually work.",
+      status: "live",
     },
     {
-      name: "Research",
-      description: "Literature, methods, results and written findings.",
+      title: "Skills & achievements",
+      body: "Skills, awards and certifications — each one linked to the evidence that supports it.",
+      status: "live",
     },
     {
-      name: "Cloud/DevOps",
-      description: "Infrastructure, deployment, reliability and cost.",
+      title: "Evidence links",
+      body: "Every claim points to a project, a task or an achievement so it can be checked, not just read.",
+      status: "live",
     },
     {
-      name: "Security",
-      description: "Threat models, reviews and responsible disclosure.",
-    },
-    {
-      name: "Design",
-      description: "Research, interaction, systems and shipped interfaces.",
+      title: "Role-based rankings",
+      body: "See where your record stands against others on your track as the community grows.",
+      status: "soon",
     },
   ],
+  tracks: {
+    label: "Built across tracks",
+    items: [
+      "Software",
+      "AI / ML",
+      "Data science",
+      "Research",
+      "Cloud / DevOps",
+      "Security",
+      "Design",
+    ],
+  },
+  cta: {
+    label: "Start your public profile",
+    href: "/sign-in",
+  },
+} as const;
+
+export const recruiters = {
+  eyebrow: "For recruiters",
+  heading: "Hire on evidence, not vibes.",
+  intro:
+    "Find people by what they have actually built. Every candidate record links claims to real work, so you can evaluate before the first call.",
+  items: [
+    {
+      title: "Discover",
+      body: "Search and browse public work records by skill, career track and activity — starting with project discovery today.",
+      status: "live",
+    },
+    {
+      title: "Evaluate",
+      body: "Inspect projects, tasks and the evidence behind each skill, in context, before you reach out.",
+      status: "live",
+    },
+    {
+      title: "Shortlist",
+      body: "Save and organise candidates for your team with private notes.",
+      status: "soon",
+    },
+    {
+      title: "Contact",
+      body: "Reach out and propose a time. Nothing is confirmed until the candidate accepts.",
+      status: "soon",
+    },
+    {
+      title: "Manage hiring",
+      body: "Track candidates through your pipeline, from first look to offer.",
+      status: "soon",
+    },
+    {
+      title: "Recruiter plans",
+      body: "Optional paid tools for teams. Ranking is never for sale — payments never change who gets seen.",
+      status: "soon",
+    },
+  ],
+  cta: {
+    label: "Browse public projects",
+    href: "/projects",
+  },
 } as const;
 
 export const sampleRecord = {
-  eyebrow: "04 / Profile preview",
-  heading: "A public work record, not another resume.",
+  eyebrow: "Profile preview",
+  heading: "This is what recruiters see.",
   intro:
-    "Projects, work logs, achievements and evidence in one place. The preview below is illustrative.",
+    "Projects, tasks, achievements and evidence on one public page. The preview below is illustrative.",
   label: "Illustrative preview · Names, links and data are fictional",
   candidate: {
     initials: "AR",
@@ -160,7 +225,7 @@ export const sampleRecord = {
   },
   contribution: {
     label: "Illustrative contribution activity",
-    note: "Public work logs, projects and achievements contribute to this view.",
+    note: "Public projects, tasks and achievements contribute to this view.",
     legendLow: "Less",
     legendHigh: "More",
   },
@@ -222,155 +287,133 @@ export const sampleRecord = {
   skills: [
     {
       name: "TypeScript",
-      evidence: "2 projects · 4 work logs",
+      evidence: "2 projects · 4 tasks",
       lastActivity: "2 days ago",
     },
     {
       name: "PostgreSQL",
-      evidence: "1 project · 3 work logs",
+      evidence: "1 project · 3 tasks",
       lastActivity: "5 days ago",
     },
     {
       name: "Testing",
-      evidence: "1 project · 2 work logs",
+      evidence: "1 project · 2 tasks",
       lastActivity: "1 week ago",
     },
   ],
   recruiterNote: {
-    text: "The project and work logs show clear trade-off reasoning. Tests shipped with the API.",
+    text: "The project and work log show clear trade-off reasoning. Tests shipped with the API.",
     context: "Illustrative recruiter note",
   },
-  disclaimer:
-    "Illustrative profile. Names, links and activity are fictional. No live rankings are shown.",
+  disclaimer: "Illustrative profile. Names, links and activity are fictional.",
 } as const;
 
-export const audience = {
-  eyebrow: "05 / Journeys",
-  heading: "Two journeys, one evidence record.",
+export const roadmap = {
+  eyebrow: "Roadmap",
+  heading: "Where HireInPublic is going.",
   intro:
-    "Candidates build and publish proof. Recruiters search for it, shortlist it and request a meeting. The candidate stays in control of confirmation.",
-  candidate: {
-    label: "For candidates",
-    heading: "Build a record that speaks for you.",
-    body: "Turn projects, work logs and achievements into a public work record. Keep sensitive entries private and decide which meetings to accept.",
-    steps: [
-      {
-        title: "Sign in with GitHub",
-        body: "GitHub signup is the planned onboarding path for students and early-career candidates.",
-      },
-      {
-        title: "Publish your work",
-        body: "Add projects, work logs, achievements and links. Public by default, private when it matters.",
-      },
-      {
-        title: "Get discovered",
-        body: "Recruiters search by demonstrated skills and inspect the evidence behind them.",
-      },
-      {
-        title: "Accept meetings",
-        body: "Meeting requests are confirmed only when you accept them.",
-      },
-    ],
-    cta: {
-      label: "See how the record is built",
-      href: "#how-it-works",
+    "The public work record is live today. These are the pieces we are building next to connect candidates, evidence and real opportunities.",
+  items: [
+    {
+      title: "GitHub integrations",
+      body: "Connect your account so repositories, languages and contributions flow into your record automatically.",
+      status: "soon",
     },
-  },
-  recruiter: {
-    label: "For recruiters",
-    heading: "Find evidence before the interview.",
-    body: "Search by demonstrated skills, inspect projects and work history, then shortlist and request a meeting. Confirmation always belongs to the candidate.",
-    steps: [
-      {
-        title: "Search by evidence",
-        body: "Filter by skill, career track and documented work.",
-      },
-      {
-        title: "Inspect the record",
-        body: "Review projects, work logs and achievements in context.",
-      },
-      {
-        title: "Shortlist",
-        body: "Save candidates with private notes for your team.",
-      },
-      {
-        title: "Request a meeting",
-        body: "Contact the candidate and propose a time. The meeting is confirmed only after they accept.",
-      },
-    ],
-    cta: {
-      label: "Preview the record",
-      href: "#sample-record",
+    {
+      title: "Activity tracking",
+      body: "Consistent work becomes visible over time, turning steady effort into a trackable signal.",
+      status: "live",
     },
-  },
+    {
+      title: "Role-based rankings",
+      body: "Opt-in rankings per career track, with a published method — no black boxes, no pay-to-rank.",
+      status: "soon",
+    },
+    {
+      title: "Recruiter candidate search",
+      body: "Search and shortlist candidates across every track, with evidence attached to every result.",
+      status: "soon",
+    },
+    {
+      title: "Job listings",
+      body: "Roles from teams hiring on evidence, matched to the records that fit them.",
+      status: "soon",
+    },
+    {
+      title: "Sponsorship & monetization",
+      body: "Optional paid tools for teams that keep candidate ranking free and untouched.",
+      status: "soon",
+    },
+  ],
+  note: "Live items work today. Items marked “next” are in development.",
 } as const;
 
 export const principles = {
-  eyebrow: "06 / The rules",
-  heading: "Designed for trust and privacy.",
+  eyebrow: "Principles",
+  heading: "Built for trust, not just sign-ups.",
   quote: "Evidence should be public. Consent should be personal.",
   items: [
     {
       title: "Public by default, private when needed.",
-      body: "Tasks, statuses and work logs are public by default, with explicit controls for sensitive information.",
-    },
-    {
-      title: "No invented rankings.",
-      body: "Leaderboards and the overall #1 profile will only appear when real data and a published ranking method exist.",
+      body: "Projects, tasks and work logs are public by default, with explicit controls for anything sensitive.",
     },
     {
       title: "Meetings need consent.",
-      body: "Recruiters can request a meeting, but candidates must accept before it is confirmed.",
+      body: "Recruiters can reach out and propose a time, but a meeting is confirmed only when the candidate accepts.",
+    },
+    {
+      title: "No invented rankings.",
+      body: "Role-based rankings will only appear with real data and a published method you can inspect.",
     },
     {
       title: "Payments never buy rank.",
-      body: "If paid recruiter tools are introduced, they will be separated from candidate ranking.",
+      body: "Recruiter tools may be paid, but they will never change who gets discovered or how candidates are ordered.",
     },
     {
       title: "Tracks, not assumptions.",
-      body: "Software, AI/ML, data science, research, cloud/DevOps, security and design are first-class career tracks.",
+      body: "Software, AI/ML, data science, research, cloud/DevOps, security and design are all first-class.",
     },
     {
-      title: "No false launches.",
-      body: "Authentication, storage and integrations are labelled as in development until they actually work.",
+      title: "Honest about what's live.",
+      body: "Anything still in development is labelled as such. No fake launches, no inflated claims.",
     },
   ],
 } as const;
 
 export const finalCta = {
   heading: "Put your work on the record.",
-  subcopy: "Skills are easy to claim. Build a public record that makes them hard to ignore.",
+  subcopy:
+    "Stop letting a one-page resume speak for years of work. Build a public record that makes your skills impossible to ignore.",
   candidateCta: {
-    label: "See the candidate journey",
-    href: "#for-candidates",
+    label: "Create your public profile",
+    href: "/sign-in",
   },
   recruiterCta: {
-    label: "See the recruiter journey",
-    href: "#for-recruiters",
+    label: "Browse public projects",
+    href: "/projects",
   },
-  microcopy: "Illustrative preview. Sign-in, profiles and recruiter tools are in development.",
+  microcopy: "Free to start. Public by default, private when you choose.",
 } as const;
 
 export const footer = {
-  tagline: "Skills are easy to claim. Harder to prove.",
+  tagline: "Make your work visible. Prove your skills. Get discovered.",
   groups: [
     {
       title: "Product",
       links: [
         { label: "Browse projects", href: "/projects" },
-        { label: "Why evidence", href: "/#why-evidence" },
         { label: "How it works", href: "/#how-it-works" },
-        { label: "Tracks", href: "/#tracks" },
         { label: "Profile preview", href: "/#sample-record" },
+        { label: "Roadmap", href: "/#roadmap" },
       ],
     },
     {
       title: "Candidates",
-      links: [{ label: "Candidate journey", href: "/#for-candidates" }],
+      links: [{ label: "Build your record", href: "/#candidates" }],
     },
     {
       title: "Recruiters",
-      links: [{ label: "Recruiter journey", href: "/#for-recruiters" }],
+      links: [{ label: "Hire on evidence", href: "/#recruiters" }],
     },
     {
       title: "Principles",
@@ -379,5 +422,5 @@ export const footer = {
   ],
   copyright: "© 2026 HireInPublic.",
   disclaimer:
-    "HireInPublic is in development. Sample profiles, links and activity are fictional and illustrative. No live rankings are shown.",
+    "HireInPublic is in active development. Sample profiles, links and activity are fictional.",
 } as const;
