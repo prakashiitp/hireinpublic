@@ -11,7 +11,10 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "db:apply": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/apply-migrations.ps1",
+    "db:apply:verify": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/apply-migrations.ps1 -RunTests",
+    "db:plan": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/apply-migrations.ps1 -DryRun"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",

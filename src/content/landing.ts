@@ -100,7 +100,7 @@ export const candidates = {
   items: [
     {
       title: "Public profiles",
-      body: "One clean, shareable page for your work — your handle, your track and your availability.",
+      body: "One clean, shareable page for your work — your handle, your track, your experience level, the arrangements you want and your availability.",
       status: "live",
     },
     {
@@ -155,18 +155,18 @@ export const recruiters = {
   items: [
     {
       title: "Discover",
-      body: "Search and browse public work records by skill, career track and availability — then inspect the evidence before you reach out.",
+      body: "Search and browse public work records by skill, role, career track, experience level, work arrangement and availability — then inspect the evidence before you reach out.",
       status: "live",
     },
     {
       title: "Evaluate",
-      body: "Inspect projects, tasks and the evidence behind each skill, in context, before you reach out.",
+      body: "Inspect projects, tasks and the evidence behind each skill, in context, and sort by the depth of public evidence.",
       status: "live",
     },
     {
       title: "Shortlist",
-      body: "Save and organise candidates for your team with private notes.",
-      status: "soon",
+      body: "Save candidates to a private shortlist with notes only you can see. Notes never affect ranking.",
+      status: "live",
     },
     {
       title: "Contact",
@@ -194,7 +194,7 @@ export const candidatesShowcase = {
   eyebrow: "Discover candidates",
   heading: "Find candidates by what they've built.",
   intro:
-    "Search public work records by stack, the role you're hiring for, career track and availability. Every result is a real record you can inspect before you reach out.",
+    "Search public work records by stack, the role you're hiring for, career track, experience level, work arrangement and availability — then sort by newest or by the most evidence. Every result is a real record you can inspect before you reach out.",
   cta: {
     label: "Search candidates",
     href: "/candidates",
@@ -229,7 +229,7 @@ export const roadmap = {
     {
       title: "Recruiter candidate search",
       body: "Search and shortlist candidates across every track, with evidence attached to every result.",
-      status: "soon",
+      status: "live",
     },
     {
       title: "Job listings",

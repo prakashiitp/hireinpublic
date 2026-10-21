@@ -1,12 +1,14 @@
-import { CalendarDays, ExternalLink, MapPin } from "lucide-react";
+import { CalendarDays, ExternalLink, Laptop, MapPin } from "lucide-react";
 
 import type { PublicProfile } from "@/lib/profile/queries";
 import {
   formatAvailability,
+  formatExperienceLevel,
   formatPublishedDate,
   formatTargetRole,
   formatTrack,
   formatWebsiteLabel,
+  formatWorkModes,
   getInitials,
 } from "@/lib/profile/format";
 
@@ -14,6 +16,8 @@ export function ProfileHeader({ profile }: { profile: PublicProfile }) {
   const displayName = profile.display_name ?? (profile.handle ? `@${profile.handle}` : "Profile");
   const track = formatTrack(profile.primary_track);
   const availability = formatAvailability(profile.availability);
+  const experienceLevel = formatExperienceLevel(profile.experience_level);
+  const workModes = formatWorkModes(profile.work_modes);
   const published = formatPublishedDate(profile.published_at);
   const targetRoles = profile.target_roles ?? [];
   const interests = profile.interests ?? [];
@@ -61,6 +65,19 @@ export function ProfileHeader({ profile }: { profile: PublicProfile }) {
               {track ? (
                 <span className="border border-line-strong px-2.5 py-1 font-mono text-[10px] tracking-[0.14em] uppercase">
                   {track}
+                </span>
+              ) : null}
+
+              {experienceLevel ? (
+                <span className="border border-line-strong bg-raised px-2.5 py-1 font-mono text-[10px] tracking-[0.14em] uppercase">
+                  {experienceLevel}
+                </span>
+              ) : null}
+
+              {workModes ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <Laptop aria-hidden="true" className="size-4 text-faint" />
+                  {workModes}
                 </span>
               ) : null}
 

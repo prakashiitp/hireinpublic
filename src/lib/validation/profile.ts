@@ -1,4 +1,9 @@
-import type { AvailabilityStatus, CareerTrack } from "@/lib/supabase/database.types";
+import type {
+  AvailabilityStatus,
+  CareerTrack,
+  ExperienceLevel,
+  WorkMode,
+} from "@/lib/supabase/database.types";
 
 export const HANDLE_MIN_LENGTH = 3;
 export const HANDLE_MAX_LENGTH = 30;
@@ -28,6 +33,28 @@ export const AVAILABILITY_STATUSES = [
   "open_to_opportunities",
   "not_looking",
 ] as const satisfies readonly AvailabilityStatus[];
+
+/**
+ * Self-declared experience level. Kept deliberately simple: a recruiter filters
+ * by seniority band, not by job titles. Keep in sync with experienceLevelLabels
+ * in profile/format.ts.
+ */
+export const EXPERIENCE_LEVELS = [
+  "student",
+  "intern",
+  "entry",
+  "mid",
+  "senior",
+] as const satisfies readonly ExperienceLevel[];
+
+/**
+ * Work arrangements a candidate is open to. Recruiters filter discovery by
+ * remote / hybrid / onsite. Keep in sync with workModeLabels in
+ * profile/format.ts.
+ */
+export const WORK_MODES = ["remote", "hybrid", "onsite"] as const satisfies readonly WorkMode[];
+
+export const WORK_MODE_MAX_COUNT = WORK_MODES.length;
 
 /**
  * Target roles are intentionally narrower than career tracks. A candidate can
@@ -76,6 +103,8 @@ export type ProfileInput = {
   availability: string;
   targetRoles: string[];
   interests: string;
+  experienceLevel: string;
+  workModes: string[];
 };
 
 export type NormalizedProfile = {
@@ -90,6 +119,8 @@ export type NormalizedProfile = {
   availability: AvailabilityStatus | null;
   targetRoles: TargetRole[];
   interests: string[];
+  experienceLevel: ExperienceLevel | null;
+  workModes: WorkMode[];
 };
 
 export type ProfileFieldErrors = Partial<Record<keyof ProfileInput, string>>;
@@ -232,6 +263,45 @@ function isAvailabilityStatus(value: string): value is AvailabilityStatus {
   return (AVAILABILITY_STATUSES as readonly string[]).includes(value);
 }
 
+function isExperienceLevel(value: string): value is ExperienceLevel {
+  return (EXPERIENCE_LEVELS as readonly string[]).includes(value);
+}
+
+function isWorkMode(value: string): value is WorkMode {
+  return (WORK_MODES as readonly string[]).includes(value);
+}
+
+/**
+ * De-duplicates and validates the work-mode set. Unknown values are rejected
+ * rather than dropped so a stale form cannot silently save an empty set.
+ */
+export function validateWorkModes(raw: readonly string[]): {
+  values: WorkMode[];
+  error: string | null;
+} {
+  const values: WorkMode[] = [];
+  const seen = new Set<string>();
+
+  for (const item of raw) {
+    const value = item.trim();
+
+    if (!value || seen.has(value)) continue;
+
+    if (!isWorkMode(value)) {
+      return { values: [], error: "Choose valid work modes." };
+    }
+
+    seen.add(value);
+    values.push(value);
+  }
+
+  if (values.length > WORK_MODE_MAX_COUNT) {
+    return { values: [], error: `Choose up to ${WORK_MODE_MAX_COUNT} work modes.` };
+  }
+
+  return { values, error: null };
+}
+
 export function isTargetRole(value: string): value is TargetRole {
   return (TARGET_ROLES as readonly string[]).includes(value);
 }
@@ -372,6 +442,14 @@ export function validateProfile(input: ProfileInput): ProfileValidationResult {
     errors.availability = "Choose a valid availability status.";
   }
 
+  const experienceLevel = input.experienceLevel.trim();
+  if (experienceLevel && !isExperienceLevel(experienceLevel)) {
+    errors.experienceLevel = "Choose a valid experience level.";
+  }
+
+  const workModes = validateWorkModes(input.workModes);
+  if (workModes.error) errors.workModes = workModes.error;
+
   return {
     errors,
     values: {
@@ -386,6 +464,9 @@ export function validateProfile(input: ProfileInput): ProfileValidationResult {
       availability: availability && isAvailabilityStatus(availability) ? availability : null,
       targetRoles: targetRoles.values,
       interests: interests.values,
+      experienceLevel:
+        experienceLevel && isExperienceLevel(experienceLevel) ? experienceLevel : null,
+      workModes: workModes.values,
     },
   };
 }
@@ -474,6 +555,13 @@ export function mapProfileError(error: ProfileDbError): {
       };
     }
 
+    if (text.includes("profiles_work_modes")) {
+      return {
+        fieldErrors: { workModes: "Choose valid work modes." },
+        message: "Choose valid work modes.",
+      };
+    }
+
     if (text.includes("profiles_text_limits")) {
       return {
         message: "One or more profile fields are too long. Check the limits and try again.",
@@ -481,6 +569,10 @@ export function mapProfileError(error: ProfileDbError): {
     }
 
     return { message: "Some profile details are not valid." };
+  }
+
+  if (code === "22P02") {
+    return { message: "One of the selected values is not valid. Reload and try again." };
   }
 
   if (code === "42501") {

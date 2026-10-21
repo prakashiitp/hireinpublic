@@ -15,6 +15,7 @@ import {
   validateHandle,
   validateProfile,
   validatePublishReadiness,
+  validateWorkModes,
   type ProfileInput,
 } from "@/lib/validation/profile";
 
@@ -31,6 +32,8 @@ function validInput(overrides: Partial<ProfileInput> = {}): ProfileInput {
     availability: "open_to_opportunities",
     targetRoles: ["frontend_engineering", "full_stack_engineering"],
     interests: "Developer tools, open source",
+    experienceLevel: "entry",
+    workModes: ["remote", "hybrid"],
     ...overrides,
   };
 }
@@ -106,6 +109,8 @@ describe("profile validation", () => {
       availability: "open_to_opportunities",
       targetRoles: ["frontend_engineering", "full_stack_engineering"],
       interests: ["Developer tools", "open source"],
+      experienceLevel: "entry",
+      workModes: ["remote", "hybrid"],
     });
   });
 
@@ -295,6 +300,32 @@ describe("profile validation", () => {
       validateProfile(validInput({ interests: "developer\u202Etools" })).errors.interests,
     ).toBeDefined();
   });
+
+  it("validates and normalizes experience level and work modes", () => {
+    expect(
+      validateProfile(validInput({ experienceLevel: "principal" })).errors.experienceLevel,
+    ).toBeDefined();
+    expect(
+      validateProfile(validInput({ experienceLevel: "" })).errors.experienceLevel,
+    ).toBeUndefined();
+    expect(validateProfile(validInput({ experienceLevel: "" })).values.experienceLevel).toBeNull();
+
+    const deduped = validateProfile(validInput({ workModes: ["remote", "remote", "onsite"] }));
+    expect(deduped.errors.workModes).toBeUndefined();
+    expect(deduped.values.workModes).toEqual(["remote", "onsite"]);
+
+    expect(
+      validateProfile(validInput({ workModes: ["remote", "teleport"] })).errors.workModes,
+    ).toBeDefined();
+
+    expect(validateProfile(validInput({ workModes: [] })).values.workModes).toEqual([]);
+  });
+
+  it("exposes validateWorkModes on its own", () => {
+    expect(validateWorkModes(["onsite"])).toEqual({ values: ["onsite"], error: null });
+    expect(validateWorkModes(["remote", "hybrid", "onsite"]).error).toBeNull();
+    expect(validateWorkModes(["onsite", "bogus"]).error).not.toBeNull();
+  });
 });
 
 describe("validatePublishReadiness", () => {
@@ -363,6 +394,20 @@ describe("mapProfileError", () => {
         message: "new row violates check constraint profiles_avatar_url_format",
       }).fieldErrors?.avatarUrl,
     ).toBeDefined();
+
+    expect(
+      mapProfileError({
+        code: "23514",
+        message: "new row violates check constraint profiles_work_modes_valid",
+      }).fieldErrors?.workModes,
+    ).toBeDefined();
+  });
+
+  it("maps an invalid enum value to a safe message", () => {
+    expect(
+      mapProfileError({ code: "22P02", message: "invalid input value for enum experience_level" })
+        .message,
+    ).toContain("not valid");
   });
 
   it("maps permission and unknown errors to a safe message", () => {

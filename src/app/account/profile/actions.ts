@@ -40,6 +40,10 @@ function profileInputFromFormData(formData: FormData): ProfileInput {
       .getAll("targetRoles")
       .filter((value): value is string => typeof value === "string"),
     interests: readField(formData, "interests"),
+    experienceLevel: readField(formData, "experienceLevel"),
+    workModes: formData
+      .getAll("workModes")
+      .filter((value): value is string => typeof value === "string"),
   };
 }
 
@@ -94,6 +98,8 @@ export async function saveProfile(
     availability: values.availability,
     target_roles: values.targetRoles,
     interests: values.interests,
+    experience_level: values.experienceLevel,
+    work_modes: values.workModes,
   };
 
   // The signup trigger normally creates the row; the insert is a defensive

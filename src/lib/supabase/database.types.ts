@@ -1,13 +1,14 @@
 /**
- * Minimal database types for the M1–M4 foundation.
+ * Minimal database types for the M1–M6 foundation.
  *
  * This file mirrors the shape the Supabase CLI generates, so it can be replaced
  * later with:
  *   supabase gen types typescript --linked > src/lib/supabase/database.types.ts
  *
- * `public_profiles`, `public_projects`, `public_skills`, `public_achievements`
- * and `public_skill_evidence` are the only public read surfaces. They
- * intentionally expose allowlisted columns only.
+ * `public_profiles`, `public_projects`, `public_skills`, `public_achievements`,
+ * `public_skill_evidence` and `public_tasks` are the only public read surfaces.
+ * They intentionally expose allowlisted columns only. `recruiter_shortlist` is
+ * private: it is readable only by its owning recruiter.
  */
 export type UserRole = "candidate" | "recruiter";
 
@@ -29,6 +30,10 @@ export type TaskStatus = "todo" | "in_progress" | "completed";
 
 export type EvidenceSource = "self_reported" | "imported" | "verified";
 
+export type ExperienceLevel = "student" | "intern" | "entry" | "mid" | "senior";
+
+export type WorkMode = "remote" | "hybrid" | "onsite";
+
 export type Database = {
   public: {
     Tables: {
@@ -45,6 +50,8 @@ export type Database = {
           availability: AvailabilityStatus | null;
           target_roles: string[];
           interests: string[];
+          experience_level: ExperienceLevel | null;
+          work_modes: WorkMode[];
           is_public: boolean;
           published_at: string | null;
           onboarding_completed_at: string | null;
@@ -66,6 +73,8 @@ export type Database = {
           availability?: AvailabilityStatus | null;
           target_roles?: string[];
           interests?: string[];
+          experience_level?: ExperienceLevel | null;
+          work_modes?: WorkMode[];
           is_public?: boolean;
           published_at?: string | null;
           onboarding_completed_at?: string | null;
@@ -87,6 +96,8 @@ export type Database = {
           availability?: AvailabilityStatus | null;
           target_roles?: string[];
           interests?: string[];
+          experience_level?: ExperienceLevel | null;
+          work_modes?: WorkMode[];
           is_public?: boolean;
           published_at?: string | null;
           onboarding_completed_at?: string | null;
@@ -284,6 +295,33 @@ export type Database = {
         };
         Relationships: [];
       };
+      recruiter_shortlist: {
+        Row: {
+          id: string;
+          recruiter_id: string;
+          candidate_handle: string;
+          note: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          recruiter_id: string;
+          candidate_handle: string;
+          note?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          recruiter_id?: string;
+          candidate_handle?: string;
+          note?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       public_profiles: {
@@ -300,6 +338,12 @@ export type Database = {
           avatar_url: string | null;
           target_roles: string[];
           interests: string[];
+          experience_level: ExperienceLevel | null;
+          work_modes: WorkMode[];
+          project_count: number;
+          skill_count: number;
+          task_count: number;
+          evidence_score: number;
         };
         Relationships: [];
       };
@@ -386,6 +430,7 @@ export type Database = {
       project_status: ProjectStatus;
       task_status: TaskStatus;
       evidence_source: EvidenceSource;
+      experience_level: ExperienceLevel;
     };
     CompositeTypes: {
       [_ in never]: never;

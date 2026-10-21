@@ -4,12 +4,19 @@ import { useActionState, useState } from "react";
 
 import { saveProfile, type ProfileFormState } from "@/app/account/profile/actions";
 import type { OwnProfile } from "@/lib/profile/queries";
-import { availabilityLabels, careerTrackLabels, targetRoleLabels } from "@/lib/profile/format";
+import {
+  availabilityLabels,
+  careerTrackLabels,
+  experienceLevelLabels,
+  targetRoleLabels,
+  workModeLabels,
+} from "@/lib/profile/format";
 import {
   AVAILABILITY_STATUSES,
   BIO_MAX_LENGTH,
   CAREER_TRACKS,
   DISPLAY_NAME_MAX_LENGTH,
+  EXPERIENCE_LEVELS,
   HANDLE_MAX_LENGTH,
   HEADLINE_MAX_LENGTH,
   INTEREST_MAX_COUNT,
@@ -18,6 +25,8 @@ import {
   TARGET_ROLES,
   TARGET_ROLE_MAX_COUNT,
   WEBSITE_URL_MAX_LENGTH,
+  WORK_MODES,
+  WORK_MODE_MAX_COUNT,
   type ProfileInput,
 } from "@/lib/validation/profile";
 
@@ -52,6 +61,8 @@ export function ProfileForm({ profile }: { profile: OwnProfile }) {
     availability: profile.availability ?? "",
     targetRoles: profile.target_roles ?? [],
     interests: (profile.interests ?? []).join(", "),
+    experienceLevel: profile.experience_level ?? "",
+    workModes: profile.work_modes ?? [],
   });
 
   function update<K extends keyof ProfileInput>(key: K, value: ProfileInput[K]) {
@@ -64,6 +75,15 @@ export function ProfileForm({ profile }: { profile: OwnProfile }) {
       targetRoles: checked
         ? [...current.targetRoles.filter((value) => value !== role), role]
         : current.targetRoles.filter((value) => value !== role),
+    }));
+  }
+
+  function toggleWorkMode(mode: string, checked: boolean) {
+    setValues((current) => ({
+      ...current,
+      workModes: checked
+        ? [...current.workModes.filter((value) => value !== mode), mode]
+        : current.workModes.filter((value) => value !== mode),
     }));
   }
 
@@ -100,7 +120,7 @@ export function ProfileForm({ profile }: { profile: OwnProfile }) {
             aria-invalid={Boolean(state.fieldErrors?.handle)}
             aria-describedby={state.fieldErrors?.handle ? "handle-error" : "handle-hint"}
             className={fieldClass}
-            placeholder="ananya-rao"
+            placeholder="your-handle"
           />
           <p id="handle-hint" className="mt-2 text-sm text-muted">
             Lowercase letters, numbers, dots, hyphens or underscores. 3–30 characters.
@@ -286,7 +306,61 @@ export function ProfileForm({ profile }: { profile: OwnProfile }) {
           </select>
           <FieldError id="availability-error" message={state.fieldErrors?.availability} />
         </div>
+
+        <div>
+          <label htmlFor="experienceLevel" className={labelClass}>
+            Experience level
+          </label>
+          <select
+            id="experienceLevel"
+            name="experienceLevel"
+            value={values.experienceLevel}
+            onChange={(event) => update("experienceLevel", event.target.value)}
+            aria-invalid={Boolean(state.fieldErrors?.experienceLevel)}
+            aria-describedby={
+              state.fieldErrors?.experienceLevel ? "experienceLevel-error" : undefined
+            }
+            className={fieldClass}
+          >
+            <option value="">Not specified</option>
+            {EXPERIENCE_LEVELS.map((level) => (
+              <option key={level} value={level}>
+                {experienceLevelLabels[level]}
+              </option>
+            ))}
+          </select>
+          <FieldError id="experienceLevel-error" message={state.fieldErrors?.experienceLevel} />
+        </div>
       </div>
+
+      <fieldset
+        aria-describedby={state.fieldErrors?.workModes ? "workModes-error" : "workModes-hint"}
+      >
+        <legend className={labelClass}>Work arrangements</legend>
+        <p id="workModes-hint" className="mt-2 text-sm text-muted">
+          What you are open to. Choose up to {WORK_MODE_MAX_COUNT}. Recruiters filter discovery by
+          this.
+        </p>
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          {WORK_MODES.map((mode) => (
+            <label
+              key={mode}
+              className="flex cursor-pointer items-center gap-3 border border-line bg-surface p-3 text-sm text-ink"
+            >
+              <input
+                type="checkbox"
+                name="workModes"
+                value={mode}
+                checked={values.workModes.includes(mode)}
+                onChange={(event) => toggleWorkMode(mode, event.target.checked)}
+                className="size-4 accent-[var(--color-accent)]"
+              />
+              <span>{workModeLabels[mode]}</span>
+            </label>
+          ))}
+        </div>
+        <FieldError id="workModes-error" message={state.fieldErrors?.workModes} />
+      </fieldset>
 
       <fieldset
         aria-describedby={state.fieldErrors?.targetRoles ? "targetRoles-error" : "targetRoles-hint"}

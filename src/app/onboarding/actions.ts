@@ -44,6 +44,10 @@ function onboardingInputFromFormData(formData: FormData): ProfileInput {
       .getAll("targetRoles")
       .filter((value): value is string => typeof value === "string"),
     interests: readField(formData, "interests"),
+    experienceLevel: readField(formData, "experienceLevel"),
+    workModes: formData
+      .getAll("workModes")
+      .filter((value): value is string => typeof value === "string"),
   };
 }
 

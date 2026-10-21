@@ -5,6 +5,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { EvidenceSourceBadge } from "@/components/evidence/source-badge";
 import { ProfileHeader } from "@/components/profile/profile-header";
 import { ProjectStatusBadge } from "@/components/projects/project-status-badge";
+import { ShortlistPanel } from "@/components/recruiter/shortlist-panel";
 import { TaskStatusBadge } from "@/components/tasks/task-status-badge";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import {
@@ -14,8 +15,9 @@ import {
   type PublicSkillEvidence,
 } from "@/lib/evidence/queries";
 import { formatPublishedDate, formatTrack, formatWebsiteLabel } from "@/lib/profile/format";
-import { getPublicProfile } from "@/lib/profile/queries";
+import { getPublicProfile, getShortlistEntry } from "@/lib/profile/queries";
 import { getPublicProjects } from "@/lib/projects/queries";
+import { createClient } from "@/lib/supabase/server";
 import { getPublicTasks } from "@/lib/tasks/queries";
 import { isValidHandle, normalizeHandle } from "@/lib/validation/profile";
 
@@ -113,6 +115,13 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
     notFound();
   }
 
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const shortlistEntry = user ? await getShortlistEntry(handle) : null;
   const evidenceBySkill = groupEvidenceBySkill(evidence);
 
   return (
@@ -120,6 +129,13 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
       <div className="shell py-16 sm:py-20">
         <div className="max-w-4xl">
           <ProfileHeader profile={profile} />
+
+          <ShortlistPanel
+            handle={handle}
+            displayName={profile.display_name ?? `@${handle}`}
+            signedIn={Boolean(user)}
+            entry={shortlistEntry}
+          />
 
           {profile.bio ? (
             <div className="mt-10 border-t border-line pt-8">

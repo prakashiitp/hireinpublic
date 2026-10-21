@@ -3,25 +3,46 @@ import Link from "next/link";
 
 import { CandidateCard } from "@/components/profiles/candidate-card";
 import { Eyebrow } from "@/components/ui/eyebrow";
-import { availabilityLabels, careerTrackLabels, targetRoleLabels } from "@/lib/profile/format";
+import {
+  availabilityLabels,
+  careerTrackLabels,
+  experienceLevelLabels,
+  targetRoleLabels,
+  workModeLabels,
+} from "@/lib/profile/format";
 import {
   CANDIDATE_DISCOVERY_PAGE_SIZE,
+  CANDIDATE_SORTS,
+  candidateSortLabels,
   getDiscoverableCandidates,
+  getShortlistedHandles,
   type CandidateFilters,
+  type CandidateSort,
 } from "@/lib/profile/queries";
 import { normalizeLocationFilter, parseSkillTerms } from "@/lib/profile/search";
-import type { AvailabilityStatus, CareerTrack } from "@/lib/supabase/database.types";
-import { AVAILABILITY_STATUSES, CAREER_TRACKS, TARGET_ROLES } from "@/lib/validation/profile";
+import type {
+  AvailabilityStatus,
+  CareerTrack,
+  ExperienceLevel,
+  WorkMode,
+} from "@/lib/supabase/database.types";
+import {
+  AVAILABILITY_STATUSES,
+  CAREER_TRACKS,
+  EXPERIENCE_LEVELS,
+  TARGET_ROLES,
+  WORK_MODES,
+} from "@/lib/validation/profile";
 
 export const metadata: Metadata = {
   title: "Find candidates — HireInPublic",
   description:
-    "Search public work records by stack, hiring role, career track, availability and location. Inspect the projects and evidence behind every skill before you reach out.",
+    "Search public work records by stack, hiring role, career track, experience level, work arrangement, availability and location. Inspect the projects and evidence behind every skill before you reach out.",
   alternates: { canonical: "/candidates" },
   openGraph: {
     title: "Find candidates — HireInPublic",
     description:
-      "Search public work records by stack, hiring role, career track, availability and location. Inspect the projects and evidence behind every skill before you reach out.",
+      "Search public work records by stack, hiring role, career track, experience level, work arrangement, availability and location. Inspect the projects and evidence behind every skill before you reach out.",
     type: "website",
     url: "/candidates",
   },
@@ -44,8 +65,24 @@ function parseAvailability(value: string | undefined): AvailabilityStatus | null
     : null;
 }
 
+function parseExperienceLevel(value: string | undefined): ExperienceLevel | null {
+  return value && (EXPERIENCE_LEVELS as readonly string[]).includes(value)
+    ? (value as ExperienceLevel)
+    : null;
+}
+
+function parseWorkMode(value: string | undefined): WorkMode | null {
+  return value && (WORK_MODES as readonly string[]).includes(value) ? (value as WorkMode) : null;
+}
+
 function parseRole(value: string | undefined): string | null {
   return value && (TARGET_ROLES as readonly string[]).includes(value) ? value : null;
+}
+
+function parseSort(value: string | undefined): CandidateSort {
+  return value && (CANDIDATE_SORTS as readonly string[]).includes(value)
+    ? (value as CandidateSort)
+    : "newest";
 }
 
 function parsePage(value: string | undefined): number {
@@ -61,7 +98,10 @@ function buildCandidatePageHref(page: number, filters: CandidateFilters): string
   if (filters.targetRole) parameters.set("role", filters.targetRole);
   if (filters.track) parameters.set("track", filters.track);
   if (filters.availability) parameters.set("availability", filters.availability);
+  if (filters.experienceLevel) parameters.set("level", filters.experienceLevel);
+  if (filters.workMode) parameters.set("mode", filters.workMode);
   if (filters.location) parameters.set("location", filters.location);
+  if (filters.sort !== "newest") parameters.set("sort", filters.sort);
   if (page > 1) parameters.set("page", String(page));
 
   const search = parameters.toString();
@@ -80,15 +120,23 @@ export default async function CandidatesDiscoveryPage({
     targetRole: parseRole(first(parameters.role)),
     track: parseTrack(first(parameters.track)),
     availability: parseAvailability(first(parameters.availability)),
+    experienceLevel: parseExperienceLevel(first(parameters.level)),
+    workMode: parseWorkMode(first(parameters.mode)),
     location: normalizeLocationFilter(first(parameters.location) ?? ""),
+    sort: parseSort(first(parameters.sort)),
   };
   const page = parsePage(first(parameters.page));
-  const { candidates, hasMore } = await getDiscoverableCandidates(filters, page);
+  const [{ candidates, hasMore }, shortlistedHandles] = await Promise.all([
+    getDiscoverableCandidates(filters, page),
+    getShortlistedHandles(),
+  ]);
   const hasFilters = Boolean(
     filters.skills ||
     filters.targetRole ||
     filters.track ||
     filters.availability ||
+    filters.experienceLevel ||
+    filters.workMode ||
     filters.location,
   );
   const previousHref = page > 1 ? buildCandidatePageHref(page - 1, filters) : null;
@@ -106,9 +154,9 @@ export default async function CandidatesDiscoveryPage({
               Find candidates by what they&apos;ve built.
             </h1>
             <p className="mt-5 text-base leading-7 text-muted">
-              Search by stack, the role you are hiring for, career track and availability. Every
-              match is a public work record — open it to inspect the projects and the evidence
-              behind each skill.
+              Search by stack, the role you are hiring for, career track, experience, work
+              arrangement and availability. Every match is a public work record — open it to inspect
+              the projects and the evidence behind each skill.
             </p>
           </div>
 
@@ -214,6 +262,50 @@ export default async function CandidatesDiscoveryPage({
 
             <div>
               <label
+                htmlFor="candidate-level"
+                className="font-mono text-[10px] tracking-[0.14em] text-faint uppercase"
+              >
+                Experience
+              </label>
+              <select
+                id="candidate-level"
+                name="level"
+                defaultValue={filters.experienceLevel ?? ""}
+                className="mt-2 min-h-11 w-full rounded-xs border border-line-strong bg-canvas px-3 py-2.5 text-sm text-ink focus:border-accent"
+              >
+                <option value="">Any level</option>
+                {EXPERIENCE_LEVELS.map((value) => (
+                  <option key={value} value={value}>
+                    {experienceLevelLabels[value]}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label
+                htmlFor="candidate-mode"
+                className="font-mono text-[10px] tracking-[0.14em] text-faint uppercase"
+              >
+                Work arrangement
+              </label>
+              <select
+                id="candidate-mode"
+                name="mode"
+                defaultValue={filters.workMode ?? ""}
+                className="mt-2 min-h-11 w-full rounded-xs border border-line-strong bg-canvas px-3 py-2.5 text-sm text-ink focus:border-accent"
+              >
+                <option value="">Remote or onsite</option>
+                {WORK_MODES.map((value) => (
+                  <option key={value} value={value}>
+                    {workModeLabels[value]}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label
                 htmlFor="candidate-location"
                 className="font-mono text-[10px] tracking-[0.14em] text-faint uppercase"
               >
@@ -229,7 +321,28 @@ export default async function CandidatesDiscoveryPage({
               />
             </div>
 
-            <div className="flex flex-wrap items-end gap-3 lg:col-span-2">
+            <div>
+              <label
+                htmlFor="candidate-sort"
+                className="font-mono text-[10px] tracking-[0.14em] text-faint uppercase"
+              >
+                Sort
+              </label>
+              <select
+                id="candidate-sort"
+                name="sort"
+                defaultValue={filters.sort}
+                className="mt-2 min-h-11 w-full rounded-xs border border-line-strong bg-canvas px-3 py-2.5 text-sm text-ink focus:border-accent"
+              >
+                {CANDIDATE_SORTS.map((value) => (
+                  <option key={value} value={value}>
+                    {candidateSortLabels[value]}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex flex-wrap items-end gap-3 lg:col-span-3">
               <button
                 type="submit"
                 className="inline-flex min-h-11 items-center justify-center rounded-xs bg-accent px-5 py-3 text-sm font-medium text-canvas transition-colors hover:bg-accent-soft"
@@ -257,7 +370,7 @@ export default async function CandidatesDiscoveryPage({
                 : `Showing ${firstResult}–${lastResult}`}
           </p>
           <p className="font-mono text-[10px] tracking-[0.14em] text-faint uppercase">
-            Page {page} · Newest first
+            Page {page} · {candidateSortLabels[filters.sort]}
           </p>
         </div>
 
@@ -293,7 +406,10 @@ export default async function CandidatesDiscoveryPage({
           <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {candidates.map((candidate) => (
               <li key={candidate.handle}>
-                <CandidateCard candidate={candidate} />
+                <CandidateCard
+                  candidate={candidate}
+                  shortlisted={shortlistedHandles.has(candidate.handle)}
+                />
               </li>
             ))}
           </ul>

@@ -129,6 +129,13 @@ export default async function AccountPage({
             </Link>
 
             <Link
+              href="/account/shortlist"
+              className="inline-flex min-h-11 items-center justify-center rounded-xs border border-line-strong px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
+            >
+              My shortlist
+            </Link>
+
+            <Link
               href="/account/evidence"
               className="inline-flex min-h-11 items-center justify-center rounded-xs border border-line-strong px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
             >

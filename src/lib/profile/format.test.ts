@@ -3,13 +3,17 @@ import { describe, expect, it } from "vitest";
 import {
   availabilityLabels,
   careerTrackLabels,
+  experienceLevelLabels,
   formatAvailability,
+  formatExperienceLevel,
   formatPublishedDate,
   formatTargetRole,
   formatTrack,
   formatWebsiteLabel,
+  formatWorkModes,
   getInitials,
   targetRoleLabels,
+  workModeLabels,
 } from "@/lib/profile/format";
 
 describe("profile formatting", () => {
@@ -28,6 +32,19 @@ describe("profile formatting", () => {
     expect(formatAvailability("open")).toBe(availabilityLabels.open);
     expect(formatAvailability("not_looking")).toBe(availabilityLabels.not_looking);
     expect(formatAvailability(null)).toBeNull();
+  });
+
+  it("formats experience levels and work arrangements", () => {
+    expect(formatExperienceLevel("entry")).toBe(experienceLevelLabels.entry);
+    expect(formatExperienceLevel("student")).toBe(experienceLevelLabels.student);
+    expect(formatExperienceLevel(null)).toBeNull();
+
+    expect(formatWorkModes(["remote", "hybrid"] as const)).toBe(
+      `${workModeLabels.remote} · ${workModeLabels.hybrid}`,
+    );
+    expect(formatWorkModes(["onsite"] as const)).toBe(workModeLabels.onsite);
+    expect(formatWorkModes([])).toBeNull();
+    expect(formatWorkModes(null)).toBeNull();
   });
 
   it("formats target-role slugs and falls back safely", () => {

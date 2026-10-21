@@ -14,9 +14,13 @@ An evidence-backed professional record for early-career candidates and recruiter
 - Skill evidence linked to projects or achievements
 - Tasks with a To do → In progress → Completed work log
 - Public profile pages with public skills, evidence, achievements, projects and a public work log
-- Public candidate discovery by skill, hiring role, career track, availability and location
+- Public candidate discovery by skill, hiring role, career track, experience level,
+  work arrangement, availability and location, sortable by newest or most evidence
+- Experience level and work arrangements (remote / hybrid / onsite) on profiles
+- A private recruiter shortlist with notes only the owning recruiter can read
 
-Streaks, focus-sharing, recruiter tooling and rankings are later phases.
+Streaks, focus-sharing, rankings, meetings, job listings and monetization are
+later phases.
 
 ## Requirements
 
@@ -41,6 +45,11 @@ NEXT_PUBLIC_SITE_URL=http://localhost:3000
 `.env.local` is gitignored. Never commit real project values. The optional
 `SUPABASE_SERVICE_ROLE_KEY` is server-only and must never use the
 `NEXT_PUBLIC_` prefix or be imported into client code.
+
+Applying migrations additionally needs a Postgres connection string, read from
+`DATABASE_URL` in `.env.local` or the environment. It is used only by
+`scripts/apply-migrations.ps1`, is never sent to the browser, and must never use
+the `NEXT_PUBLIC_` prefix.
 
 ## Run locally
 
@@ -67,8 +76,7 @@ plain SQL and are run manually against a development database; see
 
 ## Database migrations
 
-Migrations live in `supabase/migrations/` and are applied manually in this
-order:
+Migrations live in `supabase/migrations/` and are applied in this order:
 
 1. `20261021000000_profiles_and_roles.sql` — M1 authentication foundation
 2. `20261021120000_candidate_profile.sql` — M2 candidate profile and public projection
@@ -76,6 +84,7 @@ order:
 4. `20261021140000_reserve_projects_handle.sql` — reserves the `/projects` handle
 5. `20261021150000_phase2_evidence.sql` — M4 Phase 2 evidence profile
 6. `20261021160000_tasks.sql` — M5 tasks and the public work log
+7. `20261021170000_recruiter_tooling.sql` — M6 experience level, work modes, evidence counts and the private recruiter shortlist
 
 Rules:
 
@@ -83,8 +92,30 @@ Rules:
 - Back up hosted data before applying anything to a hosted environment.
 - M4 expects M1–M3 to already be applied.
 - M5 expects M1–M4 to already be applied.
-- The Phase 2 application routes depend on M4, and `/account/tasks` depends on
-  M5; they will not work against a database that only has M1–M3.
+- M6 expects M1–M5 to already be applied.
+- The Phase 2 application routes depend on M4, `/account/tasks` depends on M5,
+  and `/account/shortlist` plus the discovery filters depend on M6; they will
+  not work against a database that only has M1–M3.
+
+### Applying with the script
+
+`scripts/apply-migrations.ps1` applies every pending migration in order and
+records each one in `supabase_migrations.schema_migrations`, so re-running it
+only applies what is still missing:
+
+```bash
+npm run db:plan            # show the plan, no database contact
+npm run db:apply           # apply pending migrations
+npm run db:apply:verify    # apply pending migrations, then run the SQL suites
+```
+
+The script reads `DATABASE_URL` from `.env.local` (or the environment) and finds
+`psql` on `PATH` or in the standard PostgreSQL install directories. To replay a
+single migration, delete its ledger row and re-run:
+
+```sql
+delete from supabase_migrations.schema_migrations where version = '20261021170000_recruiter_tooling.sql';
+```
 
 ## Database security tests
 
@@ -94,6 +125,10 @@ run in a disposable development database:
 - `supabase/tests/m2_rls.sql` — run after M2, before M4 changes the public view shape
 - `supabase/tests/m4_rls.sql` — run after M4
 - `supabase/tests/m5_rls.sql` — run after M5
+- `supabase/tests/m6_rls.sql` — run after M6
+
+`m2_rls.sql` asserts the twelve-column M2 view, so it stops being valid once M4
+widens `public_profiles`. Everything else can be run against an M1–M6 database.
 
 Run them as the `postgres` role, for example:
 
@@ -101,6 +136,7 @@ Run them as the `postgres` role, for example:
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/m2_rls.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/m4_rls.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/m5_rls.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/m6_rls.sql
 ```
 
 They exercise the real `anon` and `authenticated` roles, RLS policies,
@@ -116,6 +152,12 @@ column-level grants, ownership checks and public views.
 - Evidence is labelled by provenance: `self_reported`, `imported` or `verified`.
 - Tasks are public by default; a per-task private switch and an unpublished
   profile are the hide paths, and `completed_at` is stamped by the database.
+- Recruiter shortlist entries are private: RLS restricts every read and write to
+  `recruiter_id = auth.uid()`, `anon` has no privileges at all, and the
+  shortlisted candidate can never see the entry or its note.
+- "Most evidence" ordering is derived only from public projects, skills and
+  tasks. Shortlist entries, notes, payment and sponsorship never influence
+  ordering.
 - Column-level grants keep server-owned fields such as `source`, `role`,
   `completed_at` and `published_at` out of client writes.
 
@@ -130,4 +172,6 @@ src/
 supabase/
   migrations/          Ordered, manually applied SQL migrations
   tests/               Transactional RLS and ACL verification suites
+scripts/
+  apply-migrations.ps1 Ledger-driven migration runner (npm run db:apply)
 ```

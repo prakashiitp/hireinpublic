@@ -1,4 +1,9 @@
-import type { AvailabilityStatus, CareerTrack } from "@/lib/supabase/database.types";
+import type {
+  AvailabilityStatus,
+  CareerTrack,
+  ExperienceLevel,
+  WorkMode,
+} from "@/lib/supabase/database.types";
 import type { TargetRole } from "@/lib/validation/profile";
 
 export const careerTrackLabels: Record<CareerTrack, string> = {
@@ -16,6 +21,20 @@ export const availabilityLabels: Record<AvailabilityStatus, string> = {
   open: "Open to work",
   open_to_opportunities: "Open to opportunities",
   not_looking: "Not looking right now",
+};
+
+export const experienceLevelLabels: Record<ExperienceLevel, string> = {
+  student: "Student",
+  intern: "Internship",
+  entry: "Entry level",
+  mid: "Mid level",
+  senior: "Senior",
+};
+
+export const workModeLabels: Record<WorkMode, string> = {
+  remote: "Remote",
+  hybrid: "Hybrid",
+  onsite: "Onsite",
 };
 
 export const targetRoleLabels: Record<TargetRole, string> = {
@@ -54,6 +73,20 @@ export function formatTrack(value: CareerTrack | null): string | null {
 
 export function formatAvailability(value: AvailabilityStatus | null): string | null {
   return value ? availabilityLabels[value] : null;
+}
+
+export function formatExperienceLevel(value: ExperienceLevel | null): string | null {
+  return value ? experienceLevelLabels[value] : null;
+}
+
+/**
+ * Joins the stored work modes into one readable line, for example
+ * "Remote · Hybrid". Returns null when the candidate has not set any.
+ */
+export function formatWorkModes(values: readonly WorkMode[] | null | undefined): string | null {
+  if (!values || values.length === 0) return null;
+
+  return values.map((value) => workModeLabels[value]).join(" · ");
 }
 
 /**
