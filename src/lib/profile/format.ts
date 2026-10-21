@@ -1,4 +1,5 @@
 import type { AvailabilityStatus, CareerTrack } from "@/lib/supabase/database.types";
+import type { TargetRole } from "@/lib/validation/profile";
 
 export const careerTrackLabels: Record<CareerTrack, string> = {
   software: "Software development",
@@ -16,6 +17,36 @@ export const availabilityLabels: Record<AvailabilityStatus, string> = {
   open_to_opportunities: "Open to opportunities",
   not_looking: "Not looking right now",
 };
+
+export const targetRoleLabels: Record<TargetRole, string> = {
+  frontend_engineering: "Frontend engineering",
+  backend_engineering: "Backend engineering",
+  full_stack_engineering: "Full-stack engineering",
+  mobile_engineering: "Mobile engineering",
+  ai_ml_engineering: "AI / ML engineering",
+  data_science: "Data science",
+  data_engineering: "Data engineering",
+  cloud_devops: "Cloud / DevOps",
+  security_engineering: "Security engineering",
+  product_management: "Product management",
+  product_design: "Product design",
+  research: "Research",
+  other: "Other",
+};
+
+/**
+ * Turns a stored target-role slug into a readable label. The fallback keeps
+ * older or admin-seeded values readable even if the role catalogue changes.
+ */
+export function formatTargetRole(value: string): string {
+  const label = targetRoleLabels[value as TargetRole];
+
+  if (label) return label;
+
+  const readable = value.replace(/[_-]+/g, " ").trim();
+
+  return readable ? readable.replace(/\b\w/g, (character) => character.toUpperCase()) : "Role";
+}
 
 export function formatTrack(value: CareerTrack | null): string | null {
   return value ? careerTrackLabels[value] : null;

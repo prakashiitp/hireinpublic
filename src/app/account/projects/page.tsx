@@ -202,6 +202,17 @@ export default async function ProjectsPage({
                         </a>
                       ) : null}
 
+                      {project.video_url ? (
+                        <a
+                          href={project.video_url}
+                          target="_blank"
+                          rel="noreferrer noopener"
+                          className="max-w-full break-all text-muted underline-offset-4 transition-colors hover:text-ink hover:underline"
+                        >
+                          Video: {formatWebsiteLabel(project.video_url)}
+                        </a>
+                      ) : null}
+
                       <Link
                         href={`/account/projects/${project.id}`}
                         className="ml-auto inline-flex min-h-9 items-center justify-center rounded-xs border border-line-strong px-3 py-1.5 font-medium text-ink transition-colors hover:border-accent hover:text-accent"

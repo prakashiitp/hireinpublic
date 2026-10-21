@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 
 import { saveProfile, type ProfileFormState } from "@/app/account/profile/actions";
 import type { OwnProfile } from "@/lib/profile/queries";
-import { availabilityLabels, careerTrackLabels } from "@/lib/profile/format";
+import { availabilityLabels, careerTrackLabels, targetRoleLabels } from "@/lib/profile/format";
 import {
   AVAILABILITY_STATUSES,
   BIO_MAX_LENGTH,
@@ -12,7 +12,11 @@ import {
   DISPLAY_NAME_MAX_LENGTH,
   HANDLE_MAX_LENGTH,
   HEADLINE_MAX_LENGTH,
+  INTEREST_MAX_COUNT,
+  INTEREST_MAX_LENGTH,
   LOCATION_MAX_LENGTH,
+  TARGET_ROLES,
+  TARGET_ROLE_MAX_COUNT,
   WEBSITE_URL_MAX_LENGTH,
   type ProfileInput,
 } from "@/lib/validation/profile";
@@ -43,12 +47,24 @@ export function ProfileForm({ profile }: { profile: OwnProfile }) {
     bio: profile.bio ?? "",
     location: profile.location ?? "",
     websiteUrl: profile.website_url ?? "",
+    avatarUrl: profile.avatar_url ?? "",
     primaryTrack: profile.primary_track ?? "",
     availability: profile.availability ?? "",
+    targetRoles: profile.target_roles ?? [],
+    interests: (profile.interests ?? []).join(", "),
   });
 
   function update<K extends keyof ProfileInput>(key: K, value: ProfileInput[K]) {
     setValues((current) => ({ ...current, [key]: value }));
+  }
+
+  function toggleTargetRole(role: string, checked: boolean) {
+    setValues((current) => ({
+      ...current,
+      targetRoles: checked
+        ? [...current.targetRoles.filter((value) => value !== role), role]
+        : current.targetRoles.filter((value) => value !== role),
+    }));
   }
 
   return (
@@ -202,6 +218,28 @@ export function ProfileForm({ profile }: { profile: OwnProfile }) {
         </div>
       </div>
 
+      <div>
+        <label htmlFor="avatarUrl" className={labelClass}>
+          Profile image URL
+        </label>
+        <input
+          id="avatarUrl"
+          name="avatarUrl"
+          type="url"
+          value={values.avatarUrl}
+          onChange={(event) => update("avatarUrl", event.target.value)}
+          maxLength={WEBSITE_URL_MAX_LENGTH}
+          aria-invalid={Boolean(state.fieldErrors?.avatarUrl)}
+          aria-describedby={state.fieldErrors?.avatarUrl ? "avatarUrl-error" : "avatarUrl-hint"}
+          className={fieldClass}
+          placeholder="https://example.com/avatar.jpg"
+        />
+        <p id="avatarUrl-hint" className="mt-2 text-sm text-muted">
+          Optional. A hosted https:// image. Your initials are shown when this is empty.
+        </p>
+        <FieldError id="avatarUrl-error" message={state.fieldErrors?.avatarUrl} />
+      </div>
+
       <div className="grid gap-6 sm:grid-cols-2">
         <div>
           <label htmlFor="primaryTrack" className={labelClass}>
@@ -248,6 +286,57 @@ export function ProfileForm({ profile }: { profile: OwnProfile }) {
           </select>
           <FieldError id="availability-error" message={state.fieldErrors?.availability} />
         </div>
+      </div>
+
+      <fieldset
+        aria-describedby={state.fieldErrors?.targetRoles ? "targetRoles-error" : "targetRoles-hint"}
+      >
+        <legend className={labelClass}>Target roles</legend>
+        <p id="targetRoles-hint" className="mt-2 text-sm text-muted">
+          Choose up to {TARGET_ROLE_MAX_COUNT} roles. These are more specific than your primary
+          track.
+        </p>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          {TARGET_ROLES.map((role) => (
+            <label
+              key={role}
+              className="flex cursor-pointer items-start gap-3 border border-line bg-surface p-3 text-sm text-ink"
+            >
+              <input
+                type="checkbox"
+                name="targetRoles"
+                value={role}
+                checked={values.targetRoles.includes(role)}
+                onChange={(event) => toggleTargetRole(role, event.target.checked)}
+                className="mt-0.5 size-4 accent-[var(--color-accent)]"
+              />
+              <span>{targetRoleLabels[role]}</span>
+            </label>
+          ))}
+        </div>
+        <FieldError id="targetRoles-error" message={state.fieldErrors?.targetRoles} />
+      </fieldset>
+
+      <div>
+        <label htmlFor="interests" className={labelClass}>
+          Interests
+        </label>
+        <input
+          id="interests"
+          name="interests"
+          type="text"
+          value={values.interests}
+          onChange={(event) => update("interests", event.target.value)}
+          aria-invalid={Boolean(state.fieldErrors?.interests)}
+          aria-describedby={state.fieldErrors?.interests ? "interests-error" : "interests-hint"}
+          className={fieldClass}
+          placeholder="Developer tools, distributed systems, open source"
+        />
+        <p id="interests-hint" className="mt-2 text-sm text-muted">
+          Comma-separated, up to {INTEREST_MAX_COUNT} interests and {INTEREST_MAX_LENGTH} characters
+          each.
+        </p>
+        <FieldError id="interests-error" message={state.fieldErrors?.interests} />
       </div>
 
       <div className="flex flex-wrap items-center gap-4 border-t border-line pt-6">

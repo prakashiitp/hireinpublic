@@ -1,191 +1,125 @@
 # HireInPublic — Project Handoff
 
-Last updated: 2026-10-20  
+Last updated: 2026-10-21  
 Project location: `C:\Users\Prakash Kumar Jha\Desktop\hireinpublic`
 
 ## Current status
 
-The approved static, responsive HireInPublic landing page is implemented and verified.
+Phase 2 is implemented and verified locally. The application now covers signup,
+onboarding, candidate profiles, projects, skills, achievements, linked evidence
+and expanded public profile pages.
 
-- Single-page App Router site built with Next.js 16.4.2, React 19.3.1, TypeScript 5.9.3 and Tailwind CSS 4.3.3.
-- Production build passes and generates static routes `/`, `/_not-found` and `/icon.svg`.
-- Local production-server smoke test returned HTTP 200.
-- All in-page anchor targets were verified in the rendered HTML.
-- The page is intentionally limited to the public landing page. No authentication, backend APIs, database, dashboards, recruiter features, payments, analytics or deployment configuration exist.
-- The workspace is not a Git repository, so no commit has been created.
+- All application checks pass: `npm test` (5 files, 54 tests), `npm run typecheck`,
+  `npm run lint`, `npm run format:check` and `npm run build`.
+- Migrations M1 through M4 apply cleanly to PostgreSQL 18.
+- M4 is re-runnable.
+- The M2 RLS suite passes against an M1–M3 database.
+- The new M4 RLS/ACL/view suite passes against an M1–M4 database.
+- The M4 migration has **not** been applied to a hosted database.
 - Nothing has been deployed.
+- Work logs, tasks, streaks, recruiter tooling and rankings are not implemented;
+  they belong to later phases.
 
-## Landing page sections
+## Milestones
 
-1. **Header** — sticky header with wordmark, desktop navigation, “View sample record” CTA and a mobile menu.
-2. **Hero** — “Skills are easy to claim. Harder to prove.” headline, supporting copy, two anchor CTAs and a compact illustrative evidence sheet.
-3. **The gap / Why evidence** (`#why-evidence`) — resume claims compared with the evidence a recruiter actually needs.
-4. **How it works** (`#how-it-works`) — three-step method: do the work, build the record, get discovered.
-5. **Sample record** (`#sample-record`) — full illustrative candidate profile containing a verified project, code excerpt, challenge score, skill-evidence table and recruiter note.
-6. **For candidates / For recruiters** (`#for-candidates`, `#for-recruiters`) — two-sided value proposition with small product artifacts.
-7. **Principles** (`#principles`) — ranking and fairness rules, including “Payment never buys rank.”
-8. **Final CTA** — candidate and recruiter paths, both anchor-based.
-9. **Footer** — product/navigation links, tagline and fictional-data disclaimer.
+1. **M1 — authentication foundation**
+   `20261021000000_profiles_and_roles.sql`
+   Profiles table, role handling, signup trigger and RLS.
 
-## Design decisions
+2. **M2 — candidate profile**
+   `20261021120000_candidate_profile.sql`
+   Profile completion fields, reserved handles, validation constraints and the
+   initial `public_profiles` view.
 
-- Dark editorial “public record” direction: near-black canvas, warm off-white type, oxide-orange accent and verified green used only for evidence states.
-- Typography: Newsreader for display, IBM Plex Sans for UI text and IBM Plex Mono for evidence metadata.
-- Design tokens and custom layout utilities live in `src/app/globals.css`.
-- All landing copy and illustrative sample data live in `src/content/landing.ts`.
-- The evidence sheet, code excerpt and other artifacts are rendered in HTML/CSS rather than screenshots.
-- All CTAs are in-page anchors. There are no forms, signup flows or dead `href="#"` links.
-- The sample candidate, scores and recruiter note are fictional and clearly labelled. No invented customer testimonials, company logos or aggregate statistics were added.
-- Sample GitHub/LinkedIn/Portfolio labels are intentionally non-interactive text because the profile is fictional.
-- Only `mobile-nav.tsx` is a client component; all page sections are server-rendered.
-- Accessibility considerations include a skip link, semantic headings, visible focus styles, a focus-managed mobile menu, a focusable code excerpt, table headers and reduced-motion-aware smooth scrolling.
+3. **M3 — projects**
+   `20261021130000_projects.sql`
+   Project records, project RLS, public project projection and discovery.
+   `20261021140000_reserve_projects_handle.sql` reserves the `/projects` route handle.
 
-## Files created
+4. **M4 — Phase 2 evidence profile**
+   `20261021150000_phase2_evidence.sql`
+   Onboarding fields, target roles, interests, skills, achievements,
+   skill-to-evidence links, project video URLs and the expanded public
+   projections.
 
-### Project and tooling
+## Phase 2 implementation
 
-```text
-package.json
-package-lock.json
-tsconfig.json
-next.config.ts
-postcss.config.mjs
-eslint.config.mjs
-.prettierrc
-.prettierignore
-.editorconfig
-.gitignore
-README.md
-```
+- **Signup and onboarding** — GitHub OAuth redirects new users to `/onboarding`.
+  Onboarding collects handle, display name, headline, bio, location, website,
+  target roles, interests and initial skills. An explicit skip path marks
+  onboarding complete.
+- **Candidate profile** — `/account/profile` edits avatar, target roles,
+  interests and the existing profile fields.
+- **Evidence manager** — `/account/evidence` manages skills and achievements,
+  links evidence to projects or achievements, and controls public/private
+  visibility. Evidence replacement diffs existing links instead of
+  delete-all/re-insert.
+- **Projects** — project create/edit forms and query layers include a video URL.
+- **Public profile** — `/[handle]` shows avatar, target roles, interests, public
+  skills with linked evidence, public achievements and public projects.
+- **Source labels** — `self_reported`, `imported` and `verified`; the current UI
+  writes self-reported evidence and reserves the other values for later flows.
 
-### Application
+## Data and security notes
 
-```text
-src/app/layout.tsx
-src/app/page.tsx
-src/app/globals.css
-src/app/icon.svg
-```
+- New tables: `public.skills`, `public.achievements`, `public.skill_evidence`.
+- New columns: `profiles.target_roles`, `profiles.interests`,
+  `profiles.onboarding_completed_at`, `projects.video_url`.
+- New enum: `public.evidence_source`.
+- Skills and achievements are private by default at the database level.
+- Public views: `public_profiles` (12 columns), `public_projects` (10 columns),
+  `public_skills`, `public_achievements` and `public_skill_evidence`.
+- Public views expose a skill or achievement only when the row and its parent
+  profile are public; linked evidence is hidden when its target is private.
+- `skill_evidence` has an ownership trigger so a forged project or achievement
+  id cannot cross profile boundaries.
+- M4 ends with fail-closed assertions covering view shape, RLS, policies,
+  constraints, ACLs and the reserved `onboarding` handle.
 
-### Layout components
+## Verification performed
 
-```text
-src/components/layout/site-header.tsx
-src/components/layout/mobile-nav.tsx
-src/components/layout/site-footer.tsx
-```
+- `npm test` — 5 files, 54 tests passing.
+- `npm run typecheck` — passed.
+- `npm run lint` — passed.
+- `npm run format:check` — passed.
+- `npm run build` — passed; routes include `/onboarding`, `/account/evidence`,
+  `/account/profile`, `/account/projects`, `/[handle]`, `/projects` and
+  `/sign-in`.
+- Disposable PostgreSQL 18 cluster:
+  - M1 → M4 applied in order.
+  - M4 re-run successfully.
+  - `supabase/tests/m2_rls.sql` passed against an M1–M3 database.
+  - `supabase/tests/m4_rls.sql` passed against an M1–M4 database.
 
-### Landing sections
+## Known limitations
 
-```text
-src/components/landing/hero.tsx
-src/components/landing/evidence-sheet.tsx
-src/components/landing/problem-section.tsx
-src/components/landing/method-section.tsx
-src/components/landing/sample-record.tsx
-src/components/landing/audience-section.tsx
-src/components/landing/principles-section.tsx
-src/components/landing/final-cta.tsx
-```
+1. **Hosted migration not applied.** M4 must be applied to the development
+   Supabase project before the Phase 2 routes work outside local unit tests.
+2. **No browser smoke against a real database.** The local environment has no
+   Supabase stack (PostgREST and GoTrue), so the SQL suites were run directly
+   against a disposable PostgreSQL cluster with Supabase-compatible `auth`
+   stubs instead.
+3. **M2 test ordering.** `supabase/tests/m2_rls.sql` expects the M2 public view
+   shape. Run it after M2 and before M4.
+4. **Development-only audit advisories.** The existing `braces` advisory in the
+   `eslint-config-next` chain remains. Do not run `npm audit fix --force`, since
+   the production dependency audit is clean.
+5. **Visual QA still recommended.** Automated checks pass, but browser-based
+   visual and interaction QA has not been recorded.
 
-### Shared UI and utilities
+## Exact next steps
 
-```text
-src/components/ui/button-link.tsx
-src/components/ui/eyebrow.tsx
-src/components/ui/section-heading.tsx
-src/components/ui/proof-mark.tsx
-src/content/landing.ts
-src/lib/cn.ts
-```
-
-### Generated
-
-```text
-node_modules/
-.next/
-next-env.d.ts
-```
-
-## Commands already run and verification results
-
-```bash
-npm install
-npm run format
-npm run lint
-npm run typecheck
-npm run build
-npm run format:check
-npm audit --omit=dev
-npm ls --depth=0
-```
-
-Results:
-
-- `npm install` — 354 packages installed locally; `package-lock.json` created.
-- `npm run format` — completed; final `npm run format:check` passes.
-- `npm run lint` — passed with no errors.
-- `npm run typecheck` — passed with no errors.
-- `npm run build` — passed. Static routes generated: `/`, `/_not-found`, `/icon.svg`.
-- Production smoke test — started with `node node_modules/next/dist/bin/next start -p 3100`; returned HTTP 200. Verified the rendered title contains the em dash, the hero headline rendered, and all anchor IDs were present.
-- `npm audit --omit=dev` — `found 0 vulnerabilities`.
-- `npm ls --depth=0` — expected direct dependency versions resolved.
-- Port `3100` was cleared after the smoke test.
-
-## Known warnings or issues
-
-1. **Development-only audit advisories** — `npm audit` reports five high-severity advisories in the dev-only chain:
-   `eslint-config-next → @next/eslint-plugin-next → fast-glob → micromatch → braces@3.0.3`.
-   There is currently no patched `braces` release. npm’s suggested force fix would downgrade `eslint-config-next` to `14.2.35`, which is incompatible with the Next 16 toolchain. Do not run `npm audit fix --force`; the production dependency audit is clean.
-2. **Skipped optional postinstall** — npm 11 reported that `unrs-resolver@1.12.2`’s postinstall script was not auto-approved. Lint and build both pass, and no impact has been observed.
-3. **Peer-dependency override warnings** — npm emitted “ERESOLVE overriding peer dependency” warnings during install, but the expected versions resolved and all checks pass.
-4. **Visual QA still recommended** — automated lint, typecheck, build and HTTP smoke checks pass, but browser-based visual and interaction QA has not been recorded.
-5. **Sample links are labels** — the sample profile’s GitHub/LinkedIn/Portfolio entries are non-interactive because the candidate is fictional. Replace them with real links only when real, consented profile data exists.
-6. **No Git history or deployment** — the project is not initialized as a Git repository and has not been deployed.
-7. **Fonts are build-time fetched** — Newsreader, IBM Plex Sans and IBM Plex Mono are loaded through `next/font/google`; a clean first build needs access to Google Fonts.
-
-## Exact next steps to continue HireInPublic
-
-1. **Run the site locally**
-
-   ```bash
-   npm run dev
-   ```
-
-   Open `http://localhost:3000`.
-
-2. **Complete visual and interaction QA**
-   - Check widths around 320, 375, 768, 1024, 1280 and 1440 px.
-   - Verify anchor scrolling clears the sticky header.
-   - Test the mobile menu with keyboard only: open, Tab cycle, Escape, and link selection.
-   - Test the skip link, focus states, text contrast, browser zoom and reduced-motion preference.
-
-3. **Create the baseline repository when ready**
-
-   ```bash
-   git init
-   git add .
-   git commit -m "Build HireInPublic landing page"
-   ```
-
-   Confirm `.next/` and `node_modules/` remain ignored.
-
-4. **Decide the next product milestone**
-   The landing page is ready as a static marketing page. The next major work should be planned as a separate milestone: authentication, candidate profiles, challenge engine, recruiter search, backend schema/security and moderation. None of these are implemented.
-
-5. **Deploy only after approval**
-   Use the hosting platform approved for the project. A standard Next.js build uses `npm run build`; run `npm start` for the production server. No deployment has been performed.
-
-6. **Replace placeholders when real infrastructure exists**
-   - Replace the fictional sample record only with consented real data.
-   - Keep the illustrative-data labels until then.
-   - Add real profile/project links.
-   - Add `metadataBase`, an Open Graph image, additional icon sizes, `robots.txt` and a sitemap once the production domain and brand assets are known.
-
-7. **Dependency follow-up**
-   - Re-check the `braces` advisory periodically and update `eslint-config-next` when a compatible patched release is available.
-   - Do not force a downgrade to fix the development-only audit.
-   - Consider running `npm ci` in CI for reproducible installs.
-
-8. **Optional quality automation**
-   Add Playwright/axe or Lighthouse checks for accessibility, responsive layout and anchor navigation once the project’s testing scope and dependencies are approved.
+1. **Back up the development database** and confirm no profile uses the
+   reserved handle `onboarding` and every existing avatar URL is a valid HTTPS
+   URL.
+2. **Apply migrations in order** to the development Supabase project:
+   M1 → M2 → M3 → reserve-projects-handle → M4.
+3. **Run the SQL suites** as `postgres` in the development database:
+   `supabase/tests/m2_rls.sql` after M2 (or earlier), then
+   `supabase/tests/m4_rls.sql` after M4.
+4. **Smoke the Phase 2 flows** against the development project:
+   signup → onboarding → profile save → skills/achievements/evidence →
+   public profile and project discovery.
+5. **Commit and push** the Phase 2 work when approved.
+6. **Plan Phase 3** — work logs, tasks, focus sessions/streaks and the
+   candidate dashboard.

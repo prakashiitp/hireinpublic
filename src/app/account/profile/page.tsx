@@ -124,6 +124,22 @@ export default async function ProfileEditorPage({
         <div className="max-w-3xl">
           <ProfileForm profile={profile} />
 
+          <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border border-line bg-raised px-5 py-4">
+            <div>
+              <p className="text-sm font-medium text-ink">Skills and achievements</p>
+              <p className="mt-1 text-sm leading-6 text-muted">
+                Add skills, link them to projects or achievements, and control what appears
+                publicly.
+              </p>
+            </div>
+            <Link
+              href="/account/evidence"
+              className="inline-flex min-h-11 items-center justify-center rounded-xs border border-line-strong px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
+            >
+              Manage evidence
+            </Link>
+          </div>
+
           <section
             aria-labelledby="visibility-heading"
             className="mt-12 border border-line bg-surface p-6"

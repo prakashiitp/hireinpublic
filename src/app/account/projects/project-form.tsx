@@ -25,6 +25,7 @@ type ProjectFormValues = {
   summary: string;
   repositoryUrl: string;
   demoUrl: string;
+  videoUrl: string;
   status: string;
   isPublic: boolean;
 };
@@ -52,6 +53,7 @@ export function ProjectForm({
     summary: project?.summary ?? "",
     repositoryUrl: project?.repository_url ?? "",
     demoUrl: project?.demo_url ?? "",
+    videoUrl: project?.video_url ?? "",
     status: project?.status ?? "in_progress",
     isPublic: project?.is_public ?? false,
   });
@@ -176,6 +178,30 @@ export function ProjectForm({
           </p>
           <FieldError id="project-demo-error" message={state.fieldErrors?.demoUrl} />
         </div>
+      </div>
+
+      <div>
+        <label htmlFor="project-video" className={labelClass}>
+          Demo video URL
+        </label>
+        <input
+          id="project-video"
+          name="videoUrl"
+          type="url"
+          value={values.videoUrl}
+          onChange={(event) => update("videoUrl", event.target.value)}
+          maxLength={WEBSITE_URL_MAX_LENGTH}
+          aria-invalid={Boolean(state.fieldErrors?.videoUrl)}
+          aria-describedby={
+            state.fieldErrors?.videoUrl ? "project-video-error" : "project-video-hint"
+          }
+          className={fieldClass}
+          placeholder="https://www.youtube.com/watch?v=..."
+        />
+        <p id="project-video-hint" className="mt-2 text-sm text-muted">
+          Optional. Link a hosted demo video. Must start with https://.
+        </p>
+        <FieldError id="project-video-error" message={state.fieldErrors?.videoUrl} />
       </div>
 
       <div>

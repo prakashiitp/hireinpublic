@@ -19,6 +19,7 @@ export type OwnProject = Pick<
   | "summary"
   | "repository_url"
   | "demo_url"
+  | "video_url"
   | "status"
   | "is_public"
   | "created_at"
@@ -34,7 +35,12 @@ export type DiscoverableProject = PublicProject & {
   availability: AvailabilityStatus | null;
 };
 
-export const DISCOVERY_PROJECT_LIMIT = 60;
+export const DISCOVERY_PAGE_SIZE = 12;
+
+export type DiscoverableProjectsPage = {
+  projects: DiscoverableProject[];
+  hasMore: boolean;
+};
 
 /**
  * Reads the signed-in user's projects. RLS limits the result; the explicit
@@ -52,7 +58,7 @@ export const getOwnProjects = cache(async (): Promise<OwnProject[]> => {
   const { data, error } = await supabase
     .from("projects")
     .select(
-      "id, title, summary, repository_url, demo_url, status, is_public, created_at, updated_at",
+      "id, title, summary, repository_url, demo_url, video_url, status, is_public, created_at, updated_at",
     )
     .eq("profile_id", user.id)
     .order("created_at", { ascending: false });
@@ -78,7 +84,7 @@ export const getOwnProject = cache(async (id: string): Promise<OwnProject | null
   const { data, error } = await supabase
     .from("projects")
     .select(
-      "id, title, summary, repository_url, demo_url, status, is_public, created_at, updated_at",
+      "id, title, summary, repository_url, demo_url, video_url, status, is_public, created_at, updated_at",
     )
     .eq("id", id)
     .eq("profile_id", user.id)
@@ -99,7 +105,9 @@ export const getPublicProjects = cache(async (handle: string): Promise<PublicPro
 
   const { data, error } = await supabase
     .from("public_projects")
-    .select("id, handle, title, summary, repository_url, demo_url, status, created_at, updated_at")
+    .select(
+      "id, handle, title, summary, repository_url, demo_url, video_url, status, created_at, updated_at",
+    )
     .eq("handle", handle)
     .order("created_at", { ascending: false });
 
@@ -109,27 +117,34 @@ export const getPublicProjects = cache(async (handle: string): Promise<PublicPro
 });
 
 /**
- * Reads the newest published projects across public profiles. Search terms are
- * normalized before use so user input cannot alter the PostgREST filter. Track
- * filters are resolved against public profiles before the project limit, and
- * profile data is joined in memory by handle because the public views
- * intentionally expose no database relationship to embed.
+ * Reads one page of the newest published projects across public profiles.
+ * Search terms are normalized before use so user input cannot alter the
+ * PostgREST filter. Track filters are resolved against public profiles before
+ * the project range, and profile data is joined in memory by handle because the
+ * public views intentionally expose no database relationship to embed.
+ *
+ * One extra row is fetched as a sentinel so the page can expose "next" without a
+ * separate count query.
  */
 export const getDiscoverableProjects = cache(
   async (
     search: string,
     status: ProjectStatus | null,
     track: CareerTrack | null,
-  ): Promise<DiscoverableProject[]> => {
+    page = 1,
+  ): Promise<DiscoverableProjectsPage> => {
     const supabase = await createClient();
     const term = normalizeProjectSearch(search);
+    const pageIndex = Number.isSafeInteger(page) && page > 0 ? page - 1 : 0;
+    const from = pageIndex * DISCOVERY_PAGE_SIZE;
+    const to = from + DISCOVERY_PAGE_SIZE;
     const profilesByHandle = new Map<
       string,
       Pick<PublicProfileRow, "display_name" | "headline" | "primary_track" | "availability">
     >();
     let trackHandles: string[] | null = null;
 
-    // Apply the track filter before the project limit so a narrow track cannot
+    // Apply the track filter before the project range so a narrow track cannot
     // be hidden behind newer projects from other tracks.
     if (track) {
       const { data: profiles, error: profileError } = await supabase
@@ -137,7 +152,7 @@ export const getDiscoverableProjects = cache(
         .select("handle, display_name, headline, primary_track, availability")
         .eq("primary_track", track);
 
-      if (profileError) return [];
+      if (profileError) return { projects: [], hasMore: false };
 
       trackHandles = [];
 
@@ -148,16 +163,16 @@ export const getDiscoverableProjects = cache(
         profilesByHandle.set(profile.handle, profile);
       }
 
-      if (trackHandles.length === 0) return [];
+      if (trackHandles.length === 0) return { projects: [], hasMore: false };
     }
 
     const base = supabase
       .from("public_projects")
       .select(
-        "id, handle, title, summary, repository_url, demo_url, status, created_at, updated_at",
+        "id, handle, title, summary, repository_url, demo_url, video_url, status, created_at, updated_at",
       )
       .order("created_at", { ascending: false })
-      .limit(DISCOVERY_PROJECT_LIMIT);
+      .range(from, to);
 
     const byTrack = trackHandles ? base.in("handle", trackHandles) : base;
     const filtered = status ? byTrack.eq("status", status) : byTrack;
@@ -165,12 +180,17 @@ export const getDiscoverableProjects = cache(
 
     const { data: projects, error } = await searched;
 
-    if (error || !projects?.length) return [];
+    if (error || !projects?.length) return { projects: [], hasMore: false };
+
+    const hasMore = projects.length > DISCOVERY_PAGE_SIZE;
+    const pageProjects = hasMore ? projects.slice(0, DISCOVERY_PAGE_SIZE) : projects;
 
     if (!track) {
       const handles = Array.from(
         new Set(
-          projects.map((project) => project.handle).filter((handle): handle is string => !!handle),
+          pageProjects
+            .map((project) => project.handle)
+            .filter((handle): handle is string => !!handle),
         ),
       );
 
@@ -188,16 +208,19 @@ export const getDiscoverableProjects = cache(
       }
     }
 
-    return projects.map((project) => {
-      const profile = project.handle ? profilesByHandle.get(project.handle) : undefined;
+    return {
+      projects: pageProjects.map((project) => {
+        const profile = project.handle ? profilesByHandle.get(project.handle) : undefined;
 
-      return {
-        ...project,
-        display_name: profile?.display_name ?? null,
-        headline: profile?.headline ?? null,
-        primary_track: profile?.primary_track ?? null,
-        availability: profile?.availability ?? null,
-      };
-    });
+        return {
+          ...project,
+          display_name: profile?.display_name ?? null,
+          headline: profile?.headline ?? null,
+          primary_track: profile?.primary_track ?? null,
+          availability: profile?.availability ?? null,
+        };
+      }),
+      hasMore,
+    };
   },
 );

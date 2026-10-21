@@ -6,7 +6,7 @@ import { ProjectStatusBadge } from "@/components/projects/project-status-badge";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { careerTrackLabels, formatTrack, formatWebsiteLabel } from "@/lib/profile/format";
 import { projectStatusLabels } from "@/lib/projects/format";
-import { getDiscoverableProjects } from "@/lib/projects/queries";
+import { DISCOVERY_PAGE_SIZE, getDiscoverableProjects } from "@/lib/projects/queries";
 import { PROJECT_SEARCH_MAX_LENGTH, normalizeProjectSearch } from "@/lib/projects/search";
 import type { CareerTrack, ProjectStatus } from "@/lib/supabase/database.types";
 import { CAREER_TRACKS } from "@/lib/validation/profile";
@@ -43,6 +43,30 @@ function parseTrack(value: string | undefined): CareerTrack | null {
     : null;
 }
 
+function parsePage(value: string | undefined): number {
+  const parsed = Number(value);
+
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : 1;
+}
+
+function buildProjectPageHref(
+  page: number,
+  query: string,
+  status: ProjectStatus | null,
+  track: CareerTrack | null,
+): string {
+  const parameters = new URLSearchParams();
+
+  if (query) parameters.set("q", query);
+  if (status) parameters.set("status", status);
+  if (track) parameters.set("track", track);
+  if (page > 1) parameters.set("page", String(page));
+
+  const search = parameters.toString();
+
+  return search ? `/projects?${search}` : "/projects";
+}
+
 export default async function ProjectsDiscoveryPage({
   searchParams,
 }: {
@@ -52,8 +76,13 @@ export default async function ProjectsDiscoveryPage({
   const query = normalizeProjectSearch(first(parameters.q) ?? "");
   const status = parseStatus(first(parameters.status));
   const track = parseTrack(first(parameters.track));
-  const projects = await getDiscoverableProjects(query, status, track);
+  const page = parsePage(first(parameters.page));
+  const { projects, hasMore } = await getDiscoverableProjects(query, status, track, page);
   const hasFilters = Boolean(query || status || track);
+  const previousHref = page > 1 ? buildProjectPageHref(page - 1, query, status, track) : null;
+  const nextHref = hasMore ? buildProjectPageHref(page + 1, query, status, track) : null;
+  const firstResult = (page - 1) * DISCOVERY_PAGE_SIZE + 1;
+  const lastResult = firstResult + projects.length - 1;
 
   return (
     <section className="border-b border-line">
@@ -167,22 +196,37 @@ export default async function ProjectsDiscoveryPage({
 
         <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
           <p aria-live="polite" className="text-sm text-muted">
-            {projects.length} public {projects.length === 1 ? "project" : "projects"}
+            {projects.length === 0
+              ? "No projects on this page"
+              : projects.length === 1
+                ? `Showing ${firstResult}`
+                : `Showing ${firstResult}–${lastResult}`}
           </p>
           <p className="font-mono text-[10px] tracking-[0.14em] text-faint uppercase">
-            Newest first
+            Page {page} · Newest first
           </p>
         </div>
 
         {projects.length === 0 ? (
           <div className="mt-6 border border-line bg-surface p-8 sm:p-10">
-            <h2 className="font-display text-2xl text-ink">No public projects found</h2>
+            <h2 className="font-display text-2xl text-ink">
+              {page > 1 ? "No more projects here" : "No public projects found"}
+            </h2>
             <p className="mt-3 max-w-xl text-sm leading-7 text-muted">
-              {hasFilters
-                ? "Try a broader search or remove a filter."
-                : "Published projects will appear here as candidates share their work."}
+              {page > 1
+                ? "You may have reached the end of the results."
+                : hasFilters
+                  ? "Try a broader search or remove a filter."
+                  : "Published projects will appear here as candidates share their work."}
             </p>
-            {hasFilters ? (
+            {previousHref ? (
+              <Link
+                href={previousHref}
+                className="mt-5 inline-flex min-h-11 items-center justify-center rounded-xs border border-line-strong px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
+              >
+                Previous page
+              </Link>
+            ) : hasFilters ? (
               <Link
                 href="/projects"
                 className="mt-5 inline-flex min-h-11 items-center justify-center rounded-xs border border-line-strong px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
@@ -258,12 +302,61 @@ export default async function ProjectsDiscoveryPage({
                         Demo: {formatWebsiteLabel(project.demo_url)}
                       </a>
                     ) : null}
+
+                    {project.video_url ? (
+                      <a
+                        href={project.video_url}
+                        target="_blank"
+                        rel="noreferrer noopener"
+                        className="inline-flex max-w-full items-center gap-1.5 break-all text-muted underline-offset-4 transition-colors hover:text-ink hover:underline"
+                      >
+                        <ExternalLink aria-hidden="true" className="size-3 shrink-0" />
+                        Video: {formatWebsiteLabel(project.video_url)}
+                      </a>
+                    ) : null}
                   </div>
                 </article>
               );
             })}
           </div>
         )}
+
+        {projects.length > 0 ? (
+          <nav
+            aria-label="Project pages"
+            className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6"
+          >
+            {previousHref ? (
+              <Link
+                href={previousHref}
+                className="inline-flex min-h-11 items-center justify-center rounded-xs border border-line-strong px-4 py-2 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
+              >
+                Previous
+              </Link>
+            ) : (
+              <span className="inline-flex min-h-11 items-center justify-center rounded-xs border border-line px-4 py-2 text-sm font-medium text-faint">
+                Previous
+              </span>
+            )}
+
+            <p className="font-mono text-[10px] tracking-[0.14em] text-faint uppercase">
+              Page {page}
+            </p>
+
+            {nextHref ? (
+              <Link
+                href={nextHref}
+                className="inline-flex min-h-11 items-center justify-center rounded-xs border border-line-strong px-4 py-2 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
+              >
+                Next
+              </Link>
+            ) : (
+              <span className="inline-flex min-h-11 items-center justify-center rounded-xs border border-line px-4 py-2 text-sm font-medium text-faint">
+                Next
+              </span>
+            )}
+          </nav>
+        ) : null}
       </div>
     </section>
   );

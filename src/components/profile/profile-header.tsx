@@ -4,6 +4,7 @@ import type { PublicProfile } from "@/lib/profile/queries";
 import {
   formatAvailability,
   formatPublishedDate,
+  formatTargetRole,
   formatTrack,
   formatWebsiteLabel,
   getInitials,
@@ -14,17 +15,32 @@ export function ProfileHeader({ profile }: { profile: PublicProfile }) {
   const track = formatTrack(profile.primary_track);
   const availability = formatAvailability(profile.availability);
   const published = formatPublishedDate(profile.published_at);
+  const targetRoles = profile.target_roles ?? [];
+  const interests = profile.interests ?? [];
 
   return (
     <header>
       <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between">
         <div className="flex items-start gap-5">
-          <div
-            aria-hidden="true"
-            className="grid size-16 shrink-0 place-items-center border border-accent/50 bg-accent/10 font-display text-2xl text-accent"
-          >
-            {getInitials(profile.display_name ?? profile.handle)}
-          </div>
+          {profile.avatar_url ? (
+            // eslint-disable-next-line @next/next/no-img-element -- avatars are validated https URLs from outside Next's image domains.
+            <img
+              src={profile.avatar_url}
+              alt={`${displayName} profile photo`}
+              width={64}
+              height={64}
+              loading="lazy"
+              referrerPolicy="no-referrer"
+              className="size-16 shrink-0 border border-line-strong object-cover"
+            />
+          ) : (
+            <div
+              aria-hidden="true"
+              className="grid size-16 shrink-0 place-items-center border border-accent/50 bg-accent/10 font-display text-2xl text-accent"
+            >
+              {getInitials(profile.display_name ?? profile.handle)}
+            </div>
+          )}
 
           <div>
             {profile.handle ? (
@@ -48,6 +64,15 @@ export function ProfileHeader({ profile }: { profile: PublicProfile }) {
                 </span>
               ) : null}
 
+              {targetRoles.map((role) => (
+                <span
+                  key={role}
+                  className="border border-accent/40 bg-accent/5 px-2.5 py-1 text-xs text-ink"
+                >
+                  {formatTargetRole(role)}
+                </span>
+              ))}
+
               {availability ? (
                 <span className="border border-verified/30 bg-verified/10 px-2.5 py-1 text-verified">
                   {availability}
@@ -61,6 +86,15 @@ export function ProfileHeader({ profile }: { profile: PublicProfile }) {
                 </span>
               ) : null}
             </div>
+
+            {interests.length > 0 ? (
+              <p className="mt-3 text-sm leading-6 text-muted">
+                <span className="font-mono text-[10px] tracking-[0.14em] text-faint uppercase">
+                  Interests
+                </span>{" "}
+                {interests.join(" · ")}
+              </p>
+            ) : null}
           </div>
         </div>
 

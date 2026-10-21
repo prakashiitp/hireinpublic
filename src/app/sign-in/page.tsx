@@ -26,16 +26,15 @@ export default async function SignInPage({
     <section className="border-b border-line">
       <div className="shell flex min-h-[70vh] flex-col justify-center py-20">
         <div className="max-w-xl">
-          <Eyebrow>Authentication foundation</Eyebrow>
+          <Eyebrow>Candidate profiles</Eyebrow>
 
           <h1 className="mt-6 font-display text-4xl leading-tight text-ink sm:text-5xl">
             Sign in to HireInPublic
           </h1>
 
           <p className="mt-5 text-sm leading-7 text-muted sm:text-base">
-            Candidates and recruiters sign in with GitHub. This milestone sets up authentication and
-            role handling only — work records, discovery and recruiter tools arrive in later
-            milestones.
+            Sign in with GitHub to build a public work profile, add projects and achievements, and
+            connect skills to the evidence that supports them.
           </p>
 
           {errorMessage ? (

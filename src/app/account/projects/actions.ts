@@ -34,6 +34,7 @@ function projectInputFromFormData(formData: FormData): ProjectInput {
     summary: readField(formData, "summary"),
     repositoryUrl: readField(formData, "repositoryUrl"),
     demoUrl: readField(formData, "demoUrl"),
+    videoUrl: readField(formData, "videoUrl"),
     status: readField(formData, "status"),
   };
 }
@@ -71,6 +72,7 @@ async function revalidateProjectSurfaces(
 
   revalidatePath("/account");
   revalidatePath("/account/projects");
+  revalidatePath("/account/evidence");
 
   if (projectId) {
     revalidatePath(`/account/projects/${projectId}`);
@@ -131,6 +133,7 @@ export async function saveProject(
     summary: values.summary,
     repository_url: values.repositoryUrl,
     demo_url: values.demoUrl,
+    video_url: values.videoUrl,
     status: values.status,
     is_public: isPublicChecked(formData),
   };

@@ -1,12 +1,13 @@
 /**
- * Minimal database types for the M1/M2/M3 foundation.
+ * Minimal database types for the M1–M4 foundation.
  *
  * This file mirrors the shape the Supabase CLI generates, so it can be replaced
  * later with:
  *   supabase gen types typescript --linked > src/lib/supabase/database.types.ts
  *
- * `public_profiles` and `public_projects` are the only public read surfaces.
- * They intentionally expose allowlisted columns only.
+ * `public_profiles`, `public_projects`, `public_skills`, `public_achievements`
+ * and `public_skill_evidence` are the only public read surfaces. They
+ * intentionally expose allowlisted columns only.
  */
 export type UserRole = "candidate" | "recruiter";
 
@@ -24,6 +25,8 @@ export type AvailabilityStatus = "open" | "open_to_opportunities" | "not_looking
 
 export type ProjectStatus = "planned" | "in_progress" | "done";
 
+export type EvidenceSource = "self_reported" | "imported" | "verified";
+
 export type Database = {
   public: {
     Tables: {
@@ -38,8 +41,11 @@ export type Database = {
           website_url: string | null;
           primary_track: CareerTrack | null;
           availability: AvailabilityStatus | null;
+          target_roles: string[];
+          interests: string[];
           is_public: boolean;
           published_at: string | null;
+          onboarding_completed_at: string | null;
           avatar_url: string | null;
           github_username: string | null;
           role: UserRole;
@@ -56,8 +62,11 @@ export type Database = {
           website_url?: string | null;
           primary_track?: CareerTrack | null;
           availability?: AvailabilityStatus | null;
+          target_roles?: string[];
+          interests?: string[];
           is_public?: boolean;
           published_at?: string | null;
+          onboarding_completed_at?: string | null;
           avatar_url?: string | null;
           github_username?: string | null;
           role?: UserRole;
@@ -74,8 +83,11 @@ export type Database = {
           website_url?: string | null;
           primary_track?: CareerTrack | null;
           availability?: AvailabilityStatus | null;
+          target_roles?: string[];
+          interests?: string[];
           is_public?: boolean;
           published_at?: string | null;
+          onboarding_completed_at?: string | null;
           avatar_url?: string | null;
           github_username?: string | null;
           role?: UserRole;
@@ -92,6 +104,7 @@ export type Database = {
           summary: string;
           repository_url: string | null;
           demo_url: string | null;
+          video_url: string | null;
           status: ProjectStatus;
           is_public: boolean;
           created_at: string;
@@ -104,6 +117,7 @@ export type Database = {
           summary: string;
           repository_url?: string | null;
           demo_url?: string | null;
+          video_url?: string | null;
           status?: ProjectStatus;
           is_public?: boolean;
           created_at?: string;
@@ -116,10 +130,107 @@ export type Database = {
           summary?: string;
           repository_url?: string | null;
           demo_url?: string | null;
+          video_url?: string | null;
           status?: ProjectStatus;
           is_public?: boolean;
           created_at?: string;
           updated_at?: string;
+        };
+        Relationships: [];
+      };
+      skills: {
+        Row: {
+          id: string;
+          profile_id: string;
+          name: string;
+          source: EvidenceSource;
+          is_public: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          profile_id: string;
+          name: string;
+          source?: EvidenceSource;
+          is_public?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          profile_id?: string;
+          name?: string;
+          source?: EvidenceSource;
+          is_public?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      achievements: {
+        Row: {
+          id: string;
+          profile_id: string;
+          title: string;
+          issuer: string | null;
+          issued_on: string | null;
+          description: string | null;
+          url: string | null;
+          source: EvidenceSource;
+          is_public: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          profile_id: string;
+          title: string;
+          issuer?: string | null;
+          issued_on?: string | null;
+          description?: string | null;
+          url?: string | null;
+          source?: EvidenceSource;
+          is_public?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          profile_id?: string;
+          title?: string;
+          issuer?: string | null;
+          issued_on?: string | null;
+          description?: string | null;
+          url?: string | null;
+          source?: EvidenceSource;
+          is_public?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      skill_evidence: {
+        Row: {
+          id: string;
+          skill_id: string;
+          project_id: string | null;
+          achievement_id: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          skill_id: string;
+          project_id?: string | null;
+          achievement_id?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          skill_id?: string;
+          project_id?: string | null;
+          achievement_id?: string | null;
+          created_at?: string;
         };
         Relationships: [];
       };
@@ -136,6 +247,9 @@ export type Database = {
           primary_track: CareerTrack | null;
           availability: AvailabilityStatus | null;
           published_at: string | null;
+          avatar_url: string | null;
+          target_roles: string[];
+          interests: string[];
         };
         Relationships: [];
       };
@@ -150,6 +264,46 @@ export type Database = {
           status: ProjectStatus;
           created_at: string;
           updated_at: string;
+          video_url: string | null;
+        };
+        Relationships: [];
+      };
+      public_skills: {
+        Row: {
+          id: string;
+          handle: string | null;
+          name: string;
+          source: EvidenceSource;
+          created_at: string;
+          updated_at: string;
+        };
+        Relationships: [];
+      };
+      public_achievements: {
+        Row: {
+          id: string;
+          handle: string | null;
+          title: string;
+          issuer: string | null;
+          issued_on: string | null;
+          description: string | null;
+          url: string | null;
+          source: EvidenceSource;
+          created_at: string;
+          updated_at: string;
+        };
+        Relationships: [];
+      };
+      public_skill_evidence: {
+        Row: {
+          skill_id: string;
+          skill_name: string;
+          handle: string | null;
+          project_id: string | null;
+          project_title: string | null;
+          project_status: ProjectStatus | null;
+          achievement_id: string | null;
+          achievement_title: string | null;
         };
         Relationships: [];
       };
@@ -162,6 +316,7 @@ export type Database = {
       career_track: CareerTrack;
       availability_status: AvailabilityStatus;
       project_status: ProjectStatus;
+      evidence_source: EvidenceSource;
     };
     CompositeTypes: {
       [_ in never]: never;

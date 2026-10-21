@@ -21,6 +21,7 @@ export type ProjectInput = {
   summary: string;
   repositoryUrl: string;
   demoUrl: string;
+  videoUrl: string;
   status: string;
 };
 
@@ -29,6 +30,7 @@ export type NormalizedProject = {
   summary: string | null;
   repositoryUrl: string | null;
   demoUrl: string | null;
+  videoUrl: string | null;
   status: ProjectStatus;
 };
 
@@ -86,6 +88,12 @@ export function validateProject(input: ProjectInput): ProjectValidationResult {
     if (error) errors.demoUrl = error;
   }
 
+  const videoUrl = input.videoUrl.trim();
+  if (videoUrl) {
+    const error = validateWebsiteUrl(videoUrl, "Video URL");
+    if (error) errors.videoUrl = error;
+  }
+
   const status = input.status.trim();
   if (status && !isProjectStatus(status)) {
     errors.status = "Choose a valid project status.";
@@ -98,6 +106,7 @@ export function validateProject(input: ProjectInput): ProjectValidationResult {
       summary: summary || null,
       repositoryUrl: repositoryUrl || null,
       demoUrl: demoUrl || null,
+      videoUrl: videoUrl || null,
       status: isProjectStatus(status) ? status : "in_progress",
     },
   };
@@ -117,7 +126,7 @@ export function mapProjectError(error: ProjectDbError): {
 
   if (code === "23514") {
     if (text.includes("projects_urls")) {
-      return { message: "Check the repository and demo URLs and try again." };
+      return { message: "Check the repository, demo and video URLs and try again." };
     }
 
     if (text.includes("projects_text_format")) {

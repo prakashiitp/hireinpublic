@@ -15,7 +15,7 @@ export async function signInWithGitHub() {
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "github",
     options: {
-      redirectTo: `${env.siteUrl}/auth/callback?next=/account`,
+      redirectTo: `${env.siteUrl}/auth/callback?next=/onboarding`,
     },
   });
 

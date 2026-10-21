@@ -11,7 +11,16 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function AccountPage() {
+const statusMessages: Record<string, string> = {
+  onboarded: "Setup complete. Add evidence or publish your profile when you are ready.",
+  "onboarding-skipped": "Setup skipped. You can finish it later from your account.",
+};
+
+export default async function AccountPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const supabase = await createClient();
 
   const {
@@ -25,9 +34,17 @@ export default async function AccountPage() {
   // Reading the row also exercises RLS: it should only ever return this user's row.
   const { data: profile, error } = await supabase
     .from("profiles")
-    .select("display_name, handle, role, is_public, created_at")
+    .select("display_name, handle, role, is_public, created_at, onboarding_completed_at")
     .eq("id", user.id)
     .maybeSingle();
+
+  if (profile && !profile.onboarding_completed_at) {
+    redirect("/onboarding");
+  }
+
+  const parameters = await searchParams;
+  const statusValue = Array.isArray(parameters.status) ? parameters.status[0] : parameters.status;
+  const statusMessage = statusValue ? statusMessages[statusValue] : undefined;
 
   return (
     <section className="border-b border-line">
@@ -40,8 +57,18 @@ export default async function AccountPage() {
           </h1>
 
           <p className="mt-5 text-sm leading-7 text-muted sm:text-base">
-            Manage your candidate profile and the projects that make up your public work record.
+            Manage your candidate profile, projects, skills and achievements. Each piece of evidence
+            can be kept private or shown on your public work record.
           </p>
+
+          {statusMessage ? (
+            <p
+              role="status"
+              className="mt-6 border border-verified/40 bg-verified/10 px-4 py-3 text-sm text-ink"
+            >
+              {statusMessage}
+            </p>
+          ) : null}
 
           <dl className="mt-8 border-t border-line text-sm">
             <div className="flex items-start justify-between gap-6 border-b border-line py-3">
@@ -92,6 +119,13 @@ export default async function AccountPage() {
               className="inline-flex min-h-11 items-center justify-center rounded-xs border border-line-strong px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
             >
               Manage projects
+            </Link>
+
+            <Link
+              href="/account/evidence"
+              className="inline-flex min-h-11 items-center justify-center rounded-xs border border-line-strong px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
+            >
+              Manage skills &amp; achievements
             </Link>
 
             {profile?.is_public && profile.handle ? (

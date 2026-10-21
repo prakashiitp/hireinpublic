@@ -2,10 +2,17 @@ import { ExternalLink } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 
+import { EvidenceSourceBadge } from "@/components/evidence/source-badge";
 import { ProfileHeader } from "@/components/profile/profile-header";
 import { ProjectStatusBadge } from "@/components/projects/project-status-badge";
 import { Eyebrow } from "@/components/ui/eyebrow";
-import { formatWebsiteLabel } from "@/lib/profile/format";
+import {
+  getPublicAchievements,
+  getPublicSkillEvidence,
+  getPublicSkills,
+  type PublicSkillEvidence,
+} from "@/lib/evidence/queries";
+import { formatPublishedDate, formatWebsiteLabel } from "@/lib/profile/format";
 import { getPublicProfile } from "@/lib/profile/queries";
 import { getPublicProjects } from "@/lib/projects/queries";
 import { isValidHandle, normalizeHandle } from "@/lib/validation/profile";
@@ -13,6 +20,22 @@ import { isValidHandle, normalizeHandle } from "@/lib/validation/profile";
 type PublicProfilePageProps = {
   params: Promise<{ handle: string }>;
 };
+
+function groupEvidenceBySkill(evidence: PublicSkillEvidence[]): Map<string, PublicSkillEvidence[]> {
+  const grouped = new Map<string, PublicSkillEvidence[]>();
+
+  for (const item of evidence) {
+    const existing = grouped.get(item.skill_id);
+
+    if (existing) {
+      existing.push(item);
+    } else {
+      grouped.set(item.skill_id, [item]);
+    }
+  }
+
+  return grouped;
+}
 
 async function resolveHandle(params: PublicProfilePageProps["params"]) {
   const { handle: raw } = await params;
@@ -75,14 +98,19 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
     permanentRedirect(`/${handle}`);
   }
 
-  const [profile, projects] = await Promise.all([
+  const [profile, projects, skills, achievements, evidence] = await Promise.all([
     getPublicProfile(handle),
     getPublicProjects(handle),
+    getPublicSkills(handle),
+    getPublicAchievements(handle),
+    getPublicSkillEvidence(handle),
   ]);
 
   if (!profile) {
     notFound();
   }
+
+  const evidenceBySkill = groupEvidenceBySkill(evidence);
 
   return (
     <section className="border-b border-line">
@@ -99,12 +127,116 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
             </div>
           ) : null}
 
+          {skills.length > 0 ? (
+            <div className="mt-10 border-t border-line pt-8">
+              <Eyebrow>Skills and evidence</Eyebrow>
+              <div className="mt-6 grid gap-4 sm:grid-cols-2">
+                {skills.map((skill) => {
+                  const links = evidenceBySkill.get(skill.id) ?? [];
+
+                  return (
+                    <article key={skill.id} className="border border-line bg-surface p-5">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <h2 className="font-display text-2xl leading-snug text-ink">
+                          {skill.name}
+                        </h2>
+                        <EvidenceSourceBadge source={skill.source} />
+                      </div>
+
+                      {links.length > 0 ? (
+                        <ul className="mt-4 space-y-2 border-t border-line pt-4 text-sm leading-6">
+                          {links.map((link) => (
+                            <li key={`${link.skill_id}-${link.project_id ?? link.achievement_id}`}>
+                              {link.project_id ? (
+                                <a
+                                  href={`#project-${link.project_id}`}
+                                  className="text-ink underline-offset-4 transition-colors hover:text-accent hover:underline"
+                                >
+                                  Project: {link.project_title ?? "Public project"}
+                                </a>
+                              ) : link.achievement_id ? (
+                                <a
+                                  href={`#achievement-${link.achievement_id}`}
+                                  className="text-ink underline-offset-4 transition-colors hover:text-accent hover:underline"
+                                >
+                                  Achievement: {link.achievement_title ?? "Public achievement"}
+                                </a>
+                              ) : null}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="mt-4 border-t border-line pt-4 text-sm leading-6 text-muted">
+                          No public evidence linked yet.
+                        </p>
+                      )}
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
+
+          {achievements.length > 0 ? (
+            <div className="mt-10 border-t border-line pt-8">
+              <Eyebrow>Achievements</Eyebrow>
+              <div className="mt-6 grid gap-4">
+                {achievements.map((achievement) => {
+                  const issued = formatPublishedDate(achievement.issued_on);
+                  const context = [achievement.issuer, issued].filter(Boolean).join(" · ");
+
+                  return (
+                    <article
+                      key={achievement.id}
+                      id={`achievement-${achievement.id}`}
+                      className="scroll-mt-24 border border-line bg-surface p-5 sm:p-6"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                          <h2 className="font-display text-2xl leading-snug text-ink">
+                            {achievement.title}
+                          </h2>
+                          {context ? (
+                            <p className="mt-2 text-sm leading-6 text-muted">{context}</p>
+                          ) : null}
+                        </div>
+                        <EvidenceSourceBadge source={achievement.source} />
+                      </div>
+
+                      {achievement.description ? (
+                        <p className="mt-3 text-sm leading-7 whitespace-pre-line text-muted">
+                          {achievement.description}
+                        </p>
+                      ) : null}
+
+                      {achievement.url ? (
+                        <a
+                          href={achievement.url}
+                          target="_blank"
+                          rel="noreferrer noopener"
+                          className="mt-4 inline-flex max-w-full items-center gap-2 border border-line-strong px-3 py-2 text-xs break-all text-ink transition-colors hover:border-accent hover:text-accent"
+                        >
+                          <ExternalLink aria-hidden="true" className="size-3.5 shrink-0" />
+                          Evidence: {formatWebsiteLabel(achievement.url)}
+                        </a>
+                      ) : null}
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
+
           {projects.length > 0 ? (
             <div className="mt-10 border-t border-line pt-8">
               <Eyebrow>Projects</Eyebrow>
               <div className="mt-6 grid gap-4">
                 {projects.map((project) => (
-                  <article key={project.id} className="border border-line bg-surface p-5 sm:p-6">
+                  <article
+                    key={project.id}
+                    id={`project-${project.id}`}
+                    className="scroll-mt-24 border border-line bg-surface p-5 sm:p-6"
+                  >
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <h2 className="font-display text-2xl leading-snug text-ink">
                         {project.title}
@@ -116,7 +248,7 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
                       {project.summary}
                     </p>
 
-                    {project.repository_url || project.demo_url ? (
+                    {project.repository_url || project.demo_url || project.video_url ? (
                       <div className="mt-5 flex flex-wrap gap-3">
                         {project.repository_url ? (
                           <a
@@ -139,6 +271,18 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
                           >
                             <ExternalLink aria-hidden="true" className="size-3.5 shrink-0" />
                             Demo: {formatWebsiteLabel(project.demo_url)}
+                          </a>
+                        ) : null}
+
+                        {project.video_url ? (
+                          <a
+                            href={project.video_url}
+                            target="_blank"
+                            rel="noreferrer noopener"
+                            className="inline-flex max-w-full items-center gap-2 border border-line-strong px-3 py-2 text-xs break-all text-ink transition-colors hover:border-accent hover:text-accent"
+                          >
+                            <ExternalLink aria-hidden="true" className="size-3.5 shrink-0" />
+                            Video: {formatWebsiteLabel(project.video_url)}
                           </a>
                         ) : null}
                       </div>

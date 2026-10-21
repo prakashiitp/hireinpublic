@@ -8,6 +8,9 @@ export const BIO_MAX_LENGTH = 600;
 export const BIO_MAX_NEWLINES = 12;
 export const LOCATION_MAX_LENGTH = 80;
 export const WEBSITE_URL_MAX_LENGTH = 200;
+export const TARGET_ROLE_MAX_COUNT = 5;
+export const INTEREST_MAX_COUNT = 6;
+export const INTEREST_MAX_LENGTH = 40;
 
 export const CAREER_TRACKS = [
   "software",
@@ -25,6 +28,29 @@ export const AVAILABILITY_STATUSES = [
   "open_to_opportunities",
   "not_looking",
 ] as const satisfies readonly AvailabilityStatus[];
+
+/**
+ * Target roles are intentionally narrower than career tracks. A candidate can
+ * be on the software track while targeting frontend, backend or full-stack
+ * roles. Keep this list in sync with targetRoleLabels in profile/format.ts.
+ */
+export const TARGET_ROLES = [
+  "frontend_engineering",
+  "backend_engineering",
+  "full_stack_engineering",
+  "mobile_engineering",
+  "ai_ml_engineering",
+  "data_science",
+  "data_engineering",
+  "cloud_devops",
+  "security_engineering",
+  "product_management",
+  "product_design",
+  "research",
+  "other",
+] as const;
+
+export type TargetRole = (typeof TARGET_ROLES)[number];
 
 /**
  * Lowercase ASCII handle: 3–30 characters, starts and ends alphanumeric,
@@ -45,8 +71,11 @@ export type ProfileInput = {
   bio: string;
   location: string;
   websiteUrl: string;
+  avatarUrl: string;
   primaryTrack: string;
   availability: string;
+  targetRoles: string[];
+  interests: string;
 };
 
 export type NormalizedProfile = {
@@ -56,8 +85,11 @@ export type NormalizedProfile = {
   bio: string | null;
   location: string | null;
   websiteUrl: string | null;
+  avatarUrl: string | null;
   primaryTrack: CareerTrack | null;
   availability: AvailabilityStatus | null;
+  targetRoles: TargetRole[];
+  interests: string[];
 };
 
 export type ProfileFieldErrors = Partial<Record<keyof ProfileInput, string>>;
@@ -200,6 +232,74 @@ function isAvailabilityStatus(value: string): value is AvailabilityStatus {
   return (AVAILABILITY_STATUSES as readonly string[]).includes(value);
 }
 
+export function isTargetRole(value: string): value is TargetRole {
+  return (TARGET_ROLES as readonly string[]).includes(value);
+}
+
+export function validateTargetRoles(raw: readonly string[]): {
+  values: TargetRole[];
+  error: string | null;
+} {
+  const values: TargetRole[] = [];
+  const seen = new Set<string>();
+
+  for (const item of raw) {
+    const value = item.trim();
+
+    if (!value || seen.has(value)) continue;
+
+    if (!isTargetRole(value)) {
+      return { values: [], error: "Choose valid target roles." };
+    }
+
+    seen.add(value);
+    values.push(value);
+  }
+
+  if (values.length > TARGET_ROLE_MAX_COUNT) {
+    return {
+      values: [],
+      error: `Choose up to ${TARGET_ROLE_MAX_COUNT} target roles.`,
+    };
+  }
+
+  return { values, error: null };
+}
+
+export function parseInterests(raw: string): {
+  values: string[];
+  error: string | null;
+} {
+  const values: string[] = [];
+  const seen = new Set<string>();
+  const parts = raw
+    .split(/[,\n]/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+
+  for (const interest of parts) {
+    const key = interest.toLocaleLowerCase("en");
+
+    if (seen.has(key)) continue;
+
+    const error = validateSingleLine(interest, "Interest", INTEREST_MAX_LENGTH);
+
+    if (error) return { values: [], error };
+
+    seen.add(key);
+    values.push(interest);
+  }
+
+  if (values.length > INTEREST_MAX_COUNT) {
+    return {
+      values: [],
+      error: `Choose up to ${INTEREST_MAX_COUNT} interests.`,
+    };
+  }
+
+  return { values, error: null };
+}
+
 /**
  * Validates and normalizes a profile form payload. Empty optional fields become
  * null so the database sees a clean value rather than an empty string.
@@ -250,6 +350,18 @@ export function validateProfile(input: ProfileInput): ProfileValidationResult {
     if (error) errors.websiteUrl = error;
   }
 
+  const avatarUrl = input.avatarUrl.trim();
+  if (avatarUrl) {
+    const error = validateWebsiteUrl(avatarUrl, "Profile image URL");
+    if (error) errors.avatarUrl = error;
+  }
+
+  const targetRoles = validateTargetRoles(input.targetRoles);
+  if (targetRoles.error) errors.targetRoles = targetRoles.error;
+
+  const interests = parseInterests(input.interests);
+  if (interests.error) errors.interests = interests.error;
+
   const primaryTrack = input.primaryTrack.trim();
   if (primaryTrack && !isCareerTrack(primaryTrack)) {
     errors.primaryTrack = "Choose a valid career track.";
@@ -269,8 +381,11 @@ export function validateProfile(input: ProfileInput): ProfileValidationResult {
       bio: bio || null,
       location: location || null,
       websiteUrl: websiteUrl || null,
+      avatarUrl: avatarUrl || null,
       primaryTrack: primaryTrack && isCareerTrack(primaryTrack) ? primaryTrack : null,
       availability: availability && isAvailabilityStatus(availability) ? availability : null,
+      targetRoles: targetRoles.values,
+      interests: interests.values,
     },
   };
 }
@@ -335,6 +450,27 @@ export function mapProfileError(error: ProfileDbError): {
       return {
         fieldErrors: { websiteUrl: "Enter a valid https:// URL." },
         message: "Enter a valid https:// URL.",
+      };
+    }
+
+    if (text.includes("profiles_avatar_url_format")) {
+      return {
+        fieldErrors: { avatarUrl: "Enter a valid https:// image URL." },
+        message: "Enter a valid https:// image URL.",
+      };
+    }
+
+    if (text.includes("profiles_target_roles")) {
+      return {
+        fieldErrors: { targetRoles: "Choose valid target roles." },
+        message: "Choose valid target roles.",
+      };
+    }
+
+    if (text.includes("profiles_interests")) {
+      return {
+        fieldErrors: { interests: "Check your interests and try again." },
+        message: "Check your interests and try again.",
       };
     }
 

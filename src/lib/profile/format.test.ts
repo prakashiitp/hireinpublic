@@ -5,9 +5,11 @@ import {
   careerTrackLabels,
   formatAvailability,
   formatPublishedDate,
+  formatTargetRole,
   formatTrack,
   formatWebsiteLabel,
   getInitials,
+  targetRoleLabels,
 } from "@/lib/profile/format";
 
 describe("profile formatting", () => {
@@ -26,6 +28,12 @@ describe("profile formatting", () => {
     expect(formatAvailability("open")).toBe(availabilityLabels.open);
     expect(formatAvailability("not_looking")).toBe(availabilityLabels.not_looking);
     expect(formatAvailability(null)).toBeNull();
+  });
+
+  it("formats target-role slugs and falls back safely", () => {
+    expect(formatTargetRole("frontend_engineering")).toBe(targetRoleLabels.frontend_engineering);
+    expect(formatTargetRole("custom_role")).toBe("Custom Role");
+    expect(formatTargetRole("")).toBe("Role");
   });
 
   it("formats published dates deterministically in UTC", () => {

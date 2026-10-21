@@ -4,7 +4,10 @@ import {
   BIO_MAX_LENGTH,
   DISPLAY_NAME_MAX_LENGTH,
   HEADLINE_MAX_LENGTH,
+  INTEREST_MAX_COUNT,
+  INTEREST_MAX_LENGTH,
   LOCATION_MAX_LENGTH,
+  TARGET_ROLE_MAX_COUNT,
   WEBSITE_URL_MAX_LENGTH,
   isValidHandle,
   mapProfileError,
@@ -23,8 +26,11 @@ function validInput(overrides: Partial<ProfileInput> = {}): ProfileInput {
     bio: "I build useful tools and document what I learn.",
     location: "Bengaluru, India",
     websiteUrl: "https://example.com",
+    avatarUrl: "https://example.com/avatar.jpg",
     primaryTrack: "software",
     availability: "open_to_opportunities",
+    targetRoles: ["frontend_engineering", "full_stack_engineering"],
+    interests: "Developer tools, open source",
     ...overrides,
   };
 }
@@ -95,8 +101,11 @@ describe("profile validation", () => {
       headline: "Early-career software engineer",
       location: "Bengaluru, India",
       websiteUrl: "https://example.com",
+      avatarUrl: "https://example.com/avatar.jpg",
       primaryTrack: "software",
       availability: "open_to_opportunities",
+      targetRoles: ["frontend_engineering", "full_stack_engineering"],
+      interests: ["Developer tools", "open source"],
     });
   });
 
@@ -228,6 +237,64 @@ describe("profile validation", () => {
       validateProfile(validInput({ availability: "always" })).errors.availability,
     ).toBeDefined();
   });
+
+  it("validates profile image URLs as https-only", () => {
+    expect(
+      validateProfile(validInput({ avatarUrl: "http://example.com/avatar.jpg" })).errors.avatarUrl,
+    ).toBeDefined();
+    expect(
+      validateProfile(validInput({ avatarUrl: "https://example.com/avatar.jpg" })).errors.avatarUrl,
+    ).toBeUndefined();
+  });
+
+  it("normalizes and limits target roles", () => {
+    const result = validateProfile(
+      validInput({
+        targetRoles: ["frontend_engineering", "frontend_engineering", "backend_engineering"],
+      }),
+    );
+
+    expect(result.errors.targetRoles).toBeUndefined();
+    expect(result.values.targetRoles).toEqual(["frontend_engineering", "backend_engineering"]);
+
+    expect(
+      validateProfile(validInput({ targetRoles: ["sales"] })).errors.targetRoles,
+    ).toBeDefined();
+
+    const tooMany = [
+      "frontend_engineering",
+      "backend_engineering",
+      "full_stack_engineering",
+      "mobile_engineering",
+      "ai_ml_engineering",
+      "data_science",
+    ].slice(0, TARGET_ROLE_MAX_COUNT + 1);
+
+    expect(validateProfile(validInput({ targetRoles: tooMany })).errors.targetRoles).toBeDefined();
+  });
+
+  it("normalizes and limits interests", () => {
+    const result = validateProfile(
+      validInput({ interests: "Developer tools, developer tools, Open source" }),
+    );
+
+    expect(result.errors.interests).toBeUndefined();
+    expect(result.values.interests).toEqual(["Developer tools", "Open source"]);
+
+    const tooMany = Array.from(
+      { length: INTEREST_MAX_COUNT + 1 },
+      (_, index) => `Interest ${index}`,
+    ).join(", ");
+
+    expect(validateProfile(validInput({ interests: tooMany })).errors.interests).toBeDefined();
+    expect(
+      validateProfile(validInput({ interests: "a".repeat(INTEREST_MAX_LENGTH + 1) })).errors
+        .interests,
+    ).toBeDefined();
+    expect(
+      validateProfile(validInput({ interests: "developer\u202Etools" })).errors.interests,
+    ).toBeDefined();
+  });
 });
 
 describe("validatePublishReadiness", () => {
@@ -288,6 +355,13 @@ describe("mapProfileError", () => {
         code: "23514",
         message: "new row violates check constraint profiles_website_url_format",
       }).fieldErrors?.websiteUrl,
+    ).toBeDefined();
+
+    expect(
+      mapProfileError({
+        code: "23514",
+        message: "new row violates check constraint profiles_avatar_url_format",
+      }).fieldErrors?.avatarUrl,
     ).toBeDefined();
   });
 

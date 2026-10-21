@@ -33,8 +33,13 @@ function profileInputFromFormData(formData: FormData): ProfileInput {
     bio: readField(formData, "bio"),
     location: readField(formData, "location"),
     websiteUrl: readField(formData, "websiteUrl"),
+    avatarUrl: readField(formData, "avatarUrl"),
     primaryTrack: readField(formData, "primaryTrack"),
     availability: readField(formData, "availability"),
+    targetRoles: formData
+      .getAll("targetRoles")
+      .filter((value): value is string => typeof value === "string"),
+    interests: readField(formData, "interests"),
   };
 }
 
@@ -84,8 +89,11 @@ export async function saveProfile(
     bio: values.bio,
     location: values.location,
     website_url: values.websiteUrl,
+    avatar_url: values.avatarUrl,
     primary_track: values.primaryTrack,
     availability: values.availability,
+    target_roles: values.targetRoles,
+    interests: values.interests,
   };
 
   // The signup trigger normally creates the row; the insert is a defensive

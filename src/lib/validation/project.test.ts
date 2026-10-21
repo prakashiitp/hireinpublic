@@ -14,6 +14,7 @@ function validProject(overrides: Partial<ProjectInput> = {}): ProjectInput {
     summary: "Built a small ledger API with tests and documented trade-offs.",
     repositoryUrl: "https://github.com/example/ledger-api",
     demoUrl: "https://example.com/ledger",
+    videoUrl: "https://example.com/ledger-demo.mp4",
     status: "done",
     ...overrides,
   };
@@ -29,6 +30,7 @@ describe("project validation", () => {
       status: "done",
       repositoryUrl: "https://github.com/example/ledger-api",
       demoUrl: "https://example.com/ledger",
+      videoUrl: "https://example.com/ledger-demo.mp4",
     });
   });
 
@@ -76,7 +78,14 @@ describe("project validation", () => {
     const demo = validateProject(validProject({ demoUrl: "https://example.com:99999" }));
     expect(demo.errors.demoUrl).toBeDefined();
 
-    expect(validateProject(validProject({ repositoryUrl: "", demoUrl: "" })).errors).toEqual({});
+    const video = validateProject(
+      validProject({ videoUrl: "https://trusted.example@evil.example/video" }),
+    );
+    expect(video.errors.videoUrl).toContain("Video URL");
+
+    expect(
+      validateProject(validProject({ repositoryUrl: "", demoUrl: "", videoUrl: "" })).errors,
+    ).toEqual({});
   });
 
   it("rejects unknown statuses and defaults a blank status", () => {

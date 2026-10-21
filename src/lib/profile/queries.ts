@@ -13,10 +13,14 @@ export type OwnProfile = Pick<
   | "bio"
   | "location"
   | "website_url"
+  | "avatar_url"
   | "primary_track"
   | "availability"
+  | "target_roles"
+  | "interests"
   | "is_public"
   | "published_at"
+  | "onboarding_completed_at"
 >;
 
 export type PublicProfile = Database["public"]["Views"]["public_profiles"]["Row"];
@@ -37,7 +41,7 @@ export const getOwnProfile = cache(async (): Promise<OwnProfile | null> => {
   const { data, error } = await supabase
     .from("profiles")
     .select(
-      "handle, display_name, headline, bio, location, website_url, primary_track, availability, is_public, published_at",
+      "handle, display_name, headline, bio, location, website_url, avatar_url, primary_track, availability, target_roles, interests, is_public, published_at, onboarding_completed_at",
     )
     .eq("id", user.id)
     .maybeSingle();
@@ -49,7 +53,7 @@ export const getOwnProfile = cache(async (): Promise<OwnProfile | null> => {
 
 /**
  * Reads the public projection. The view is the only public read surface and
- * has exactly nine allowlisted columns.
+ * exposes an explicit allowlist of profile fields.
  */
 export const getPublicProfile = cache(async (handle: string): Promise<PublicProfile | null> => {
   const supabase = await createClient();
@@ -57,7 +61,7 @@ export const getPublicProfile = cache(async (handle: string): Promise<PublicProf
   const { data, error } = await supabase
     .from("public_profiles")
     .select(
-      "handle, display_name, headline, bio, location, website_url, primary_track, availability, published_at",
+      "handle, display_name, headline, bio, location, website_url, primary_track, availability, published_at, avatar_url, target_roles, interests",
     )
     .eq("handle", handle)
     .maybeSingle();
