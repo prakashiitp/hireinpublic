@@ -104,7 +104,7 @@ records each one in `supabase_migrations.schema_migrations`, so re-running it
 only applies what is still missing:
 
 ```bash
-npm run db:plan            # show the plan, no database contact
+npm run db:plan            # show pending vs applied, read-only
 npm run db:apply           # apply pending migrations
 npm run db:apply:verify    # apply pending migrations, then run the SQL suites
 ```
@@ -116,6 +116,11 @@ single migration, delete its ledger row and re-run:
 ```sql
 delete from supabase_migrations.schema_migrations where version = '20261021170000_recruiter_tooling.sql';
 ```
+
+The script validates the connection string before using it. psql splits on the
+first `@`, so a password containing `@`, `[`, `]`, `/`, `?` or `#` must be
+percent-encoded, or copied pre-encoded from Supabase → Connect → Session pooler.
+The script rejects such a string instead of failing later with a DNS error.
 
 ## Database security tests
 
@@ -141,6 +146,10 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/m6_rls.sql
 
 They exercise the real `anon` and `authenticated` roles, RLS policies,
 column-level grants, ownership checks and public views.
+
+Do not run these suites against the hosted/production project: they create
+temporary `auth.users` rows (rolled back at the end) and assume a dedicated
+database. Use a disposable cluster or a separate development project instead.
 
 ## Security model
 

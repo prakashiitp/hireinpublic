@@ -129,7 +129,94 @@ function Get-PsqlScalar {
   return (($output | Where-Object { $_ -is [string] } | Select-Object -Last 1) + "").Trim()
 }
 
+# psql splits the connection string on the first '@', so a password containing
+# '@', '[', ']', '/', '?' or '#' silently turns part of the password into the
+# host name. Catch that here instead of failing later with a DNS error.
+function Get-ConnectionStringProblems {
+  param([Parameter(Mandatory)][string]$Url)
+
+  $problems = New-Object System.Collections.Generic.List[string]
+
+  if ($Url -notmatch '^postgres(ql)?://') {
+    $problems.Add("It must start with postgresql:// (or postgres://).")
+    return $problems
+  }
+
+  $afterScheme = $Url -replace '^postgres(ql)?://', ''
+  $authority = ($afterScheme -split '/', 2)[0]
+  $atMatches = [regex]::Matches($authority, '@')
+
+  if ($atMatches.Count -eq 0) {
+    $problems.Add("It has no '@' between the credentials and the host.")
+  }
+
+  if ($atMatches.Count -gt 1) {
+    $problems.Add(
+      "It has $($atMatches.Count) '@' characters before the host, so the password contains an unencoded '@'."
+    )
+  }
+
+  $userInfo = if ($atMatches.Count -gt 0) {
+    $authority.Substring(0, $atMatches[$atMatches.Count - 1].Index)
+  } else {
+    $authority
+  }
+
+  $reserved = @()
+
+  # '%' and ':' are left out on purpose: '%' appears in already-encoded values
+  # and ':' is the legitimate user:password separator.
+  foreach ($character in @('[', ']', '/', '?', '#', ' ')) {
+    if ($userInfo.Contains($character)) { $reserved += $character }
+  }
+
+  if ($reserved.Count -gt 0) {
+    $problems.Add(
+      "The username/password part contains $($reserved -join ' ') which must be percent-encoded."
+    )
+  }
+
+  if ($authority.Contains('[') -or $authority.Contains(']')) {
+    $hostPart = if ($atMatches.Count -gt 0) {
+      $authority.Substring($atMatches[$atMatches.Count - 1].Index + 1)
+    } else {
+      $authority
+    }
+
+    if ($hostPart.Contains('[') -or $hostPart.Contains(']')) {
+      $problems.Add("The host contains '[' or ']', which is the sign of an unencoded password.")
+    }
+  }
+
+  return $problems
+}
+
 $DatabaseUrl = Resolve-DatabaseUrl -Explicit $DatabaseUrl
+
+if ($DatabaseUrl) {
+  $urlProblems = Get-ConnectionStringProblems -Url $DatabaseUrl
+
+  if ($urlProblems.Count -gt 0) {
+    Write-Host "DATABASE_URL looks malformed." -ForegroundColor Red
+    Write-Host ""
+
+    foreach ($problem in $urlProblems) {
+      Write-Host ("  - " + $problem) -ForegroundColor Yellow
+    }
+
+    Write-Host ""
+    Write-Host "psql stops at the first '@', so part of the password becomes the host."
+    Write-Host "Percent-encode these characters in the password:"
+    Write-Host "  @ -> %40    [ -> %5B    ] -> %5D    # -> %23    / -> %2F    ? -> %3F"
+    Write-Host "  : -> %3A    % -> %25    space -> %20"
+    Write-Host ""
+    Write-Host "Or replace the password with one without these characters, or copy the"
+    Write-Host "pre-encoded URI from Supabase: Dashboard -> Connect -> Session pooler."
+    Write-Host ""
+    Write-Host "Nothing was sent to the database."
+    exit 1
+  }
+}
 
 if (-not $DatabaseUrl -and -not $DryRun) {
   Write-Host "No database connection string found." -ForegroundColor Yellow
@@ -162,10 +249,58 @@ Write-Host ("  migrations: " + $migrations.Count)
 Write-Host ""
 
 if ($DryRun) {
-  foreach ($migration in $migrations) {
-    Write-Host ("  would check " + $migration.Name)
+  if (-not $DatabaseUrl -or -not $psql) {
+    foreach ($migration in $migrations) {
+      Write-Host ("  would check " + $migration.Name)
+    }
+    Write-Host ""
+    Write-Host "No DATABASE_URL, so pending state is unknown." -ForegroundColor Yellow
+    Write-Host "Dry run complete. Nothing was applied." -ForegroundColor Green
+    exit 0
   }
+
+  $probe = Get-PsqlScalar "select 1"
+
+  if ($probe -ne "1") {
+    Write-Host "Could not connect to the database in DATABASE_URL." -ForegroundColor Red
+    exit 1
+  }
+
+  $ledgerExists = Get-PsqlScalar "select to_regclass('$ledgerTable') is not null"
+
+  if ($null -eq $ledgerExists) {
+    Write-Host "Could not inspect the migration ledger." -ForegroundColor Red
+    exit 1
+  }
+
+  $pending = 0
+  $applied = 0
+
+  foreach ($migration in $migrations) {
+    $version = $migration.Name
+    $isApplied = $false
+
+    if ($ledgerExists -eq "t") {
+      $isApplied = (Get-PsqlScalar "select 1 from $ledgerTable where version = '$version'") -eq "1"
+    }
+
+    if ($isApplied) {
+      Write-Host ("  applied  " + $version) -ForegroundColor DarkGray
+      $applied++
+    } else {
+      Write-Host ("  pending  " + $version) -ForegroundColor Yellow
+      $pending++
+    }
+  }
+
   Write-Host ""
+  Write-Host ("$pending pending, $applied already recorded.") -ForegroundColor Cyan
+
+  if ($ledgerExists -eq "f") {
+    Write-Host "No ledger yet, so every migration shows as pending. A hosted project" -ForegroundColor DarkGray
+    Write-Host "that already has tables applied outside this script would be re-run." -ForegroundColor DarkGray
+  }
+
   Write-Host "Dry run complete. Nothing was applied." -ForegroundColor Green
   exit 0
 }

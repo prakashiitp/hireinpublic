@@ -21,10 +21,14 @@ recruiter shortlist with notes.
 - The new M6 shortlist/ACL/view suite passes against an M1–M6 database.
 - `scripts/apply-migrations.ps1` is ledger-driven and was verified end to end
   (first run applied 7 migrations, second run skipped all 7).
-- **No migration has been applied to the hosted Supabase project yet.** The
-  hosted project currently has only M1, and no DDL credential (`DATABASE_URL`,
-  `SUPABASE_DB_PASSWORD` or an access token) exists in `.env.local` or the
-  environment, so M2–M6 are still pending there.
+- **All seven migrations (M1–M6) are applied to the hosted Supabase project**
+  `dzmwysryiuyifjdykgpu`, recorded in `supabase_migrations.schema_migrations`
+  (7 rows). Verified afterwards with psql (8 tables, 6 public views,
+  `public_profiles` at 18 columns with `security_invoker = false`,
+  `recruiter_shortlist` with RLS and 4 owner policies, `anon` denied) and with
+  PostgREST using the publishable key (views return `200`, shortlist returns
+  `401 / 42501`).
+- `npm run db:plan` now reports `0 pending, 7 already recorded`.
 - Nothing has been deployed.
 - Focus sessions, streaks, ranked lists, meetings, jobs and monetization are not
   implemented; they belong to later phases.
@@ -191,22 +195,39 @@ recruiter shortlist with notes.
 - `scripts/apply-migrations.ps1` verified end to end: first run
   `Applied 7, skipped 0`, second run `Applied 0, skipped 7`, with the M4/M5/M6
   suites green in both runs.
-- `npm run db:plan` verified with no credential present (prints the plan and
-  contacts no database).
+- `npm run db:plan` verified both without a credential (prints the plan, no
+  database contact) and with one (read-only ledger check, `0 pending,
+7 already recorded`).
+- Hosted Supabase project, after `npm run db:apply`:
+  - Ledger has 7 rows; `db:plan` reports nothing pending.
+  - Tables: `achievements`, `profiles`, `projects`, `recruiter_shortlist`,
+    `reserved_handles`, `skill_evidence`, `skills`, `tasks`.
+  - Views: `public_achievements`, `public_profiles`, `public_projects`,
+    `public_skill_evidence`, `public_skills`, `public_tasks`.
+  - `public_profiles` has 18 columns in the expected order with
+    `security_invoker = false`.
+  - `recruiter_shortlist` has RLS enabled and four owner-only policies; `anon`
+    holds no privilege on it.
+  - PostgREST with the publishable key: the public views return `200`,
+    `recruiter_shortlist` returns `401` with code `42501`.
+  - Read-only preflight before applying: 1 auth user, 1 profile with no handle,
+    no reserved-handle collisions, no oversized text.
+- Dev server smoke: `/`, `/candidates`,
+  `/candidates?level=entry&mode=remote&sort=evidence` and `/sign-in` return
+  `200`; `/candidates` renders the empty state plus the Experience, Work
+  arrangement and Most evidence controls.
 
 ## Known limitations
 
-1. **Hosted migration not applied.** The hosted project has **only M1**: probing
-   it with the publishable key returns `PGRST205` for `public_profiles`,
-   `tasks` and `recruiter_shortlist`. M2–M6 are pending there. No DDL credential
-   (`DATABASE_URL`, `SUPABASE_DB_PASSWORD` or an access token) exists in
-   `.env.local` or the environment, so applying them is blocked until one is
-   added. `/candidates`, the landing showcase and profile pages therefore show
-   empty states against the hosted project.
-2. **No browser smoke against a real database.** The local environment has no
-   Supabase stack (PostgREST and GoTrue), so the SQL suites were run directly
-   against a disposable PostgreSQL cluster with Supabase-compatible `auth`
-   stubs instead.
+1. **Discovery is empty until someone publishes.** The hosted project has one
+   auth user whose profile has no handle and is private, so `public_profiles`
+   returns zero rows and `/candidates` and the landing showcase show their empty
+   states. That is correct behaviour, not a bug.
+2. **The hosted schema was not exercised by the SQL suites.** The M4/M5/M6
+   suites insert temporary `auth.users` rows (rolled back) and are meant for a
+   dedicated database, so they ran on the disposable cluster, not on the hosted
+   project. The hosted project was verified structurally with psql and
+   PostgREST instead.
 3. **M2 test ordering.** `supabase/tests/m2_rls.sql` asserts the twelve-column
    M2 public view, so it is only valid on a database stopped at M1–M3. It is
    deliberately excluded from `npm run db:apply:verify`.
@@ -225,23 +246,19 @@ recruiter shortlist with notes.
 
 ## Exact next steps
 
-1. **Add a DDL credential.** Put the Supabase connection string in `.env.local`
-   as `DATABASE_URL=...` (dashboard → Connect → Session pooler / direct
-   connection). Do not prefix it with `NEXT_PUBLIC_` and do not commit it.
-2. **Preview, then apply.** `npm run db:plan` lists the seven migrations;
-   `npm run db:apply` applies the pending ones and records them in
-   `supabase_migrations.schema_migrations`. Back up the hosted project first if
-   it holds real data.
-3. **Verify the hosted schema.** `npm run db:apply:verify` runs the M4, M5 and
-   M6 suites after applying. (`m2_rls.sql` only runs on a database stopped at
-   M1–M3.)
-4. **Smoke the flows** against the hosted project once M6 is applied:
-   signup → onboarding → profile save (experience level + work arrangements) →
-   skills/achievements/evidence → tasks create/status/visibility →
-   `/candidates?level=entry&mode=remote&sort=evidence` → save a candidate →
-   `/account/shortlist` → edit the private note → unpublish the candidate and
-   confirm the entry survives.
-5. **Commit and push** the Phase 5 core work when approved.
-6. **Continue with the remaining later phases** — focus sessions, ranked lists,
+1. **Smoke the flows on the hosted project** (all seven migrations are applied):
+   sign up → onboarding (pick a handle) → profile save with experience level and
+   work arrangements → add a project, skills/achievements and evidence → create
+   a public task → confirm the profile appears at `/candidates` and that
+   `?level=...&mode=...&sort=evidence` filters and orders correctly.
+2. **Exercise the recruiter side** with a second account: save a candidate from
+   `/[handle]`, open `/account/shortlist`, edit the private note, then unpublish
+   the candidate and confirm the entry survives but the profile link is gone.
+3. **Run the SQL suites on a disposable database** — not on the hosted project.
+   `npm run db:apply:verify` against a throwaway cluster; `m2_rls.sql` only runs
+   on a database stopped at M1–M3.
+4. **Commit and push** the Phase 5 core work when approved. Nothing has been
+   pushed or deployed yet.
+5. **Continue with the remaining later phases** — focus sessions, ranked lists,
    meetings (confirmed only after candidate acceptance), jobs and monetization.
    Payment and sponsorship must never influence discovery ordering.
