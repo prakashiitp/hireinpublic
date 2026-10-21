@@ -1,6 +1,6 @@
 import { Check } from "lucide-react";
 
-import { EvidenceSheet } from "@/components/landing/evidence-sheet";
+import { HeroShowcase } from "@/components/landing/hero-showcase";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { hero } from "@/content/landing";
@@ -64,9 +64,7 @@ export function Hero() {
           </p>
         </div>
 
-        <div className="relative mx-auto w-full max-w-[520px] lg:mx-0">
-          <EvidenceSheet />
-        </div>
+        <HeroShowcase />
       </div>
     </section>
   );

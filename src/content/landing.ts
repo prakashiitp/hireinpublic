@@ -31,31 +31,46 @@ export const hero = {
   microcopy: "Sign in with GitHub. No credit card, no gatekeeping.",
 } as const;
 
-export const heroRecord = {
-  recordId: "Public work record",
+export const heroShowcase = {
+  url: "hireinpublic.com/@ananya.rao",
   candidate: {
     initials: "AR",
     name: "Ananya Rao",
     handle: "@ananya.rao",
     role: "Software engineer",
-    track: "Software Development",
   },
-  project: {
-    label: "Featured project",
-    title: "Ledger — a double-entry bookkeeping API",
-    stack: "TypeScript · PostgreSQL · Vitest",
-    verification: ["Source reviewed", "Tests pass", "Live demo"],
-  },
-  workLog: {
-    label: "Work log",
-    title: "Added token-bucket rate limiting",
-    status: "Completed",
-    date: "18 Oct 2026",
-  },
-  note: {
-    label: "Recruiter note",
-    text: "The project and the work log show clear trade-off reasoning.",
-  },
+  stats: [
+    { value: "12", label: "Projects" },
+    { value: "48", label: "Tasks" },
+    { value: "9", label: "Skills" },
+    { value: "4", label: "Awards" },
+  ],
+  workLog: [
+    {
+      title: "Added token-bucket rate limiting",
+      status: "completed",
+      date: "18 Oct",
+    },
+    {
+      title: "Integration tests for ledger entries",
+      status: "completed",
+      date: "11 Oct",
+    },
+    {
+      title: "Drafting architecture notes",
+      status: "in_progress",
+      date: "04 Oct",
+    },
+  ],
+  skills: [
+    { name: "TypeScript", evidence: "12 evidence links", level: 86 },
+    { name: "PostgreSQL", evidence: "8 evidence links", level: 72 },
+    { name: "Testing", evidence: "6 evidence links", level: 64 },
+  ],
+  badges: [
+    { value: "100%", label: "Skills with evidence" },
+    { value: "6", label: "Tasks this week" },
+  ],
 } as const;
 
 export const problem = {
