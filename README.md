@@ -14,7 +14,7 @@ An evidence-backed professional record for early-career candidates and recruiter
 - Skill evidence linked to projects or achievements
 - Tasks with a To do → In progress → Completed work log
 - Public profile pages with public skills, evidence, achievements, projects and a public work log
-- Public project discovery with filters and pagination
+- Public candidate discovery with search, filters and pagination
 
 Streaks, focus-sharing, recruiter tooling and rankings are later phases.
 

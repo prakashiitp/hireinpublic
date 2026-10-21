@@ -155,7 +155,7 @@ export const recruiters = {
   items: [
     {
       title: "Discover",
-      body: "Search and browse public work records by skill, career track and activity — starting with project discovery today.",
+      body: "Search and browse public work records by skill, career track and availability — then inspect the evidence before you reach out.",
       status: "live",
     },
     {
@@ -299,7 +299,6 @@ export const footer = {
       title: "Product",
       links: [
         { label: "Browse candidates", href: "/candidates" },
-        { label: "Browse projects", href: "/projects" },
         { label: "How it works", href: "/#how-it-works" },
         { label: "Roadmap", href: "/#roadmap" },
       ],

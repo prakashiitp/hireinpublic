@@ -27,7 +27,7 @@ export function RecruitersSection() {
 
         <div className="mt-10 flex flex-col gap-4 border-t border-line pt-8 sm:flex-row sm:items-center sm:justify-between">
           <p className="max-w-xl text-sm leading-7 text-muted">
-            Start with project discovery today. Candidate search, shortlists and hiring tools are
+            Start with candidate discovery today. Shortlists, hiring pipelines and team tools are
             next on the roadmap.
           </p>
           <ButtonLink href={recruiters.cta.href} className="shrink-0" showArrow>
