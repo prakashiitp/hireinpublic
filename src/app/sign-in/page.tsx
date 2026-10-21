@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { signInWithGitHub } from "@/app/auth/actions";
 import { Eyebrow } from "@/components/ui/eyebrow";
+import { GitHubMark } from "@/components/ui/github-mark";
 
 export const metadata: Metadata = {
   title: "Sign in — HireInPublic",
@@ -51,6 +52,7 @@ export default async function SignInPage({
               type="submit"
               className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xs border border-line-strong bg-raised px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
             >
+              <GitHubMark className="size-4 shrink-0" />
               Continue with GitHub
             </button>
           </form>

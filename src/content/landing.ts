@@ -20,56 +20,24 @@ export const hero = {
   subhead:
     "HireInPublic is where students and freshers build a public record of their actual work — projects, tasks, skills and achievements — so recruiters can discover and evaluate them on evidence, not just resumes.",
   primaryCta: {
-    label: "Create your public profile",
+    label: "Continue with GitHub",
     href: "/sign-in",
   },
   secondaryCta: {
-    label: "See a sample profile",
-    href: "#sample-record",
+    label: "Browse public projects",
+    href: "/projects",
   },
-  proofPoints: ["Free to start", "Public by default", "Private when you choose"],
-  microcopy: "Sign in with GitHub. No credit card, no gatekeeping.",
-} as const;
-
-export const heroShowcase = {
-  url: "hireinpublic.com/@ananya.rao",
-  candidate: {
-    initials: "AR",
-    name: "Ananya Rao",
-    handle: "@ananya.rao",
-    role: "Software engineer",
+  signIn: {
+    prompt: "Already have an account?",
+    label: "Sign in",
+    href: "/sign-in",
   },
-  stats: [
-    { value: "12", label: "Projects" },
-    { value: "48", label: "Tasks" },
-    { value: "9", label: "Skills" },
-    { value: "4", label: "Awards" },
-  ],
-  workLog: [
-    {
-      title: "Added token-bucket rate limiting",
-      status: "completed",
-      date: "18 Oct",
-    },
-    {
-      title: "Integration tests for ledger entries",
-      status: "completed",
-      date: "11 Oct",
-    },
-    {
-      title: "Drafting architecture notes",
-      status: "in_progress",
-      date: "04 Oct",
-    },
-  ],
-  skills: [
-    { name: "TypeScript", evidence: "12 evidence links", level: 86 },
-    { name: "PostgreSQL", evidence: "8 evidence links", level: 72 },
-    { name: "Testing", evidence: "6 evidence links", level: 64 },
-  ],
-  badges: [
-    { value: "100%", label: "Skills with evidence" },
-    { value: "6", label: "Tasks this week" },
+  microcopy: "Free to start. No credit card. Public by default, private when you choose.",
+  pillars: [
+    { label: "Public profiles", note: "One shareable link" },
+    { label: "Projects", note: "Repos, demos and video" },
+    { label: "Work log", note: "Tasks, in the open" },
+    { label: "Evidence", note: "Skills backed by proof" },
   ],
 } as const;
 
