@@ -118,11 +118,11 @@ export function validateHandle(raw: string): string | null {
   return null;
 }
 
-function hasForbiddenTextCharacters(value: string): boolean {
+export function hasForbiddenTextCharacters(value: string): boolean {
   return FORBIDDEN_TEXT_CHARACTERS.test(value);
 }
 
-function validateSingleLine(value: string, label: string, maxLength: number): string | null {
+export function validateSingleLine(value: string, label: string, maxLength: number): string | null {
   if (/[\r\n]/.test(value)) return `${label} must be on one line.`;
   if (hasForbiddenTextCharacters(value)) return `${label} contains unsupported characters.`;
   if (Array.from(value).length > maxLength) {
@@ -140,13 +140,13 @@ function isValidWebsiteHostname(hostname: string): boolean {
   return hostname !== "" && !/^[._-]+$/.test(hostname);
 }
 
-function validateWebsiteUrl(value: string): string | null {
+export function validateWebsiteUrl(value: string, label = "Website URL"): string | null {
   if (Array.from(value).length > WEBSITE_URL_MAX_LENGTH) {
-    return `Website URL must be ${WEBSITE_URL_MAX_LENGTH} characters or fewer.`;
+    return `${label} must be ${WEBSITE_URL_MAX_LENGTH} characters or fewer.`;
   }
 
   if (!value.startsWith("https://")) {
-    return "Website URL must start with https://.";
+    return `${label} must start with https://.`;
   }
 
   if (/\s/.test(value) || hasForbiddenTextCharacters(value)) {
@@ -162,7 +162,7 @@ function validateWebsiteUrl(value: string): string | null {
   }
 
   if (authority.includes("@")) {
-    return "Website URL cannot include a username or password.";
+    return `${label} cannot include a username or password.`;
   }
 
   if (authority.includes("%")) {
@@ -178,11 +178,11 @@ function validateWebsiteUrl(value: string): string | null {
   }
 
   if (url.protocol !== "https:") {
-    return "Website URL must start with https://.";
+    return `${label} must start with https://.`;
   }
 
   if (url.username || url.password) {
-    return "Website URL cannot include a username or password.";
+    return `${label} cannot include a username or password.`;
   }
 
   if (!isValidWebsiteHostname(url.hostname)) {

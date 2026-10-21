@@ -1,0 +1,122 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+
+import { signOut } from "@/app/auth/actions";
+import { Eyebrow } from "@/components/ui/eyebrow";
+import { createClient } from "@/lib/supabase/server";
+
+export const metadata: Metadata = {
+  title: "Your account — HireInPublic",
+  robots: { index: false, follow: false },
+};
+
+export default async function AccountPage() {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    redirect("/sign-in");
+  }
+
+  // Reading the row also exercises RLS: it should only ever return this user's row.
+  const { data: profile, error } = await supabase
+    .from("profiles")
+    .select("display_name, handle, role, is_public, created_at")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  return (
+    <section className="border-b border-line">
+      <div className="shell py-20">
+        <div className="max-w-xl">
+          <Eyebrow>Authentication foundation</Eyebrow>
+
+          <h1 className="mt-6 font-display text-4xl leading-tight text-ink sm:text-5xl">
+            You are signed in
+          </h1>
+
+          <p className="mt-5 text-sm leading-7 text-muted sm:text-base">
+            This page confirms the GitHub OAuth session and that your profile row is readable under
+            Row Level Security. It is a verification surface, not the finished product.
+          </p>
+
+          <dl className="mt-8 border-t border-line text-sm">
+            <div className="flex items-start justify-between gap-6 border-b border-line py-3">
+              <dt className="text-muted">Signed-in account</dt>
+              <dd className="text-right text-ink">{user.email ?? "GitHub account"}</dd>
+            </div>
+            <div className="flex items-start justify-between gap-6 border-b border-line py-3">
+              <dt className="text-muted">Display name</dt>
+              <dd className="text-right text-ink">{profile?.display_name ?? "—"}</dd>
+            </div>
+            <div className="flex items-start justify-between gap-6 border-b border-line py-3">
+              <dt className="text-muted">Handle</dt>
+              <dd className="text-right text-ink">{profile?.handle ?? "Not set"}</dd>
+            </div>
+            <div className="flex items-start justify-between gap-6 border-b border-line py-3">
+              <dt className="text-muted">Role</dt>
+              <dd className="text-right text-ink">{profile?.role ?? "—"}</dd>
+            </div>
+          </dl>
+
+          {error ? (
+            <p
+              role="alert"
+              className="mt-6 border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-warning"
+            >
+              Your profile could not be loaded. If this mentions a missing table, the M1 migration
+              has not been applied yet.
+            </p>
+          ) : null}
+
+          {!error && !profile ? (
+            <p className="mt-6 border border-line-strong bg-raised px-4 py-3 text-sm text-muted">
+              No profile row was returned. Make sure the M1 migration has been applied and that the
+              `handle_new_user` trigger ran for your account.
+            </p>
+          ) : null}
+
+          <div className="mt-8 flex flex-wrap items-center gap-4">
+            <Link
+              href="/account/profile"
+              className="inline-flex min-h-11 items-center justify-center rounded-xs bg-accent px-5 py-3 text-sm font-medium text-canvas transition-colors hover:bg-accent-soft"
+            >
+              Edit profile
+            </Link>
+
+            {profile?.is_public && profile.handle ? (
+              <Link
+                href={`/${profile.handle}`}
+                className="inline-flex min-h-11 items-center justify-center rounded-xs border border-line-strong px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
+              >
+                View public profile
+              </Link>
+            ) : null}
+          </div>
+
+          <div className="mt-8 flex flex-wrap items-center gap-6 border-t border-line pt-6">
+            <form action={signOut}>
+              <button
+                type="submit"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xs border border-line-strong bg-raised px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
+              >
+                Sign out
+              </button>
+            </form>
+
+            <Link
+              href="/"
+              className="text-xs leading-6 text-muted underline-offset-4 transition-colors hover:text-ink hover:underline"
+            >
+              Back to the landing page
+            </Link>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
