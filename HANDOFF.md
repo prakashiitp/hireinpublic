@@ -107,13 +107,13 @@ evidence, expanded public profile pages and a public work log with tasks.
 
 ## Verification performed
 
-- `npm test` — 6 files, 60 tests passing.
+- `npm test` — 7 files, 66 tests passing.
 - `npm run typecheck` — passed.
 - `npm run lint` — passed.
 - `npm run format:check` — passed.
 - `npm run build` — passed; routes include `/onboarding`, `/account/tasks`,
   `/account/evidence`, `/account/profile`, `/account/projects`, `/[handle]`,
-  `/projects` and `/sign-in`.
+  `/candidates`, `/projects` and `/sign-in`.
 - Disposable PostgreSQL 18 cluster:
   - M1 → M5 applied in order.
   - M5 re-run successfully.

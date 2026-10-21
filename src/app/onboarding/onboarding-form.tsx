@@ -139,7 +139,7 @@ export function OnboardingForm({ profile }: { profile: OwnProfile }) {
                 state.fieldErrors?.displayName ? "onboarding-display-name-error" : undefined
               }
               className={fieldClass}
-              placeholder="Ananya Rao"
+              placeholder="Your full name"
             />
             <FieldError
               id="onboarding-display-name-error"

@@ -123,7 +123,7 @@ export function ProfileForm({ profile }: { profile: OwnProfile }) {
             aria-invalid={Boolean(state.fieldErrors?.displayName)}
             aria-describedby={state.fieldErrors?.displayName ? "displayName-error" : undefined}
             className={fieldClass}
-            placeholder="Ananya Rao"
+            placeholder="Your full name"
           />
           <FieldError id="displayName-error" message={state.fieldErrors?.displayName} />
         </div>

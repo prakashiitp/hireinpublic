@@ -3,7 +3,7 @@ export const navigation = [
   { label: "Recruiters", href: "/#recruiters" },
   { label: "How it works", href: "/#how-it-works" },
   { label: "Roadmap", href: "/#roadmap" },
-  { label: "Browse projects", href: "/projects" },
+  { label: "Browse candidates", href: "/candidates" },
 ] as const;
 
 export const navigationCta = {
@@ -24,8 +24,8 @@ export const hero = {
     href: "/sign-in",
   },
   secondaryCta: {
-    label: "Browse public projects",
-    href: "/projects",
+    label: "Browse candidates",
+    href: "/candidates",
   },
   signIn: {
     prompt: "Already have an account?",
@@ -87,8 +87,8 @@ export const method = {
     },
   ],
   link: {
-    label: "Preview a profile",
-    href: "#sample-record",
+    label: "Browse candidates",
+    href: "#browse-candidates",
   },
 } as const;
 
@@ -185,110 +185,24 @@ export const recruiters = {
     },
   ],
   cta: {
-    label: "Browse public projects",
-    href: "/projects",
+    label: "Browse candidates",
+    href: "/candidates",
   },
 } as const;
 
-export const sampleRecord = {
-  eyebrow: "Profile preview",
-  heading: "This is what recruiters see.",
+export const candidatesShowcase = {
+  eyebrow: "Discover candidates",
+  heading: "Browse real candidate profiles.",
   intro:
-    "Projects, tasks, achievements and evidence on one public page. The preview below is illustrative.",
-  label: "Illustrative preview · Names, links and data are fictional",
-  candidate: {
-    initials: "AR",
-    name: "Ananya Rao",
-    handle: "@ananya.rao",
-    role: "Software engineer",
-    track: "Software Development",
-    location: "Bengaluru, India",
-    status: "Open to internships",
-    links: ["GitHub", "LinkedIn", "Portfolio"],
+    "Every public profile is a candidate's actual record — projects, tasks, skills and achievements in one place. New profiles appear here as people publish their work.",
+  cta: {
+    label: "Browse all candidates",
+    href: "/candidates",
   },
-  contribution: {
-    label: "Illustrative contribution activity",
-    note: "Public projects, tasks and achievements contribute to this view.",
-    legendLow: "Less",
-    legendHigh: "More",
+  empty: {
+    title: "No public profiles yet",
+    body: "Candidates will appear here as they publish their records. Create yours to be one of the first.",
   },
-  project: {
-    label: "Featured project",
-    title: "Ledger — a double-entry bookkeeping API",
-    description: "Built with TypeScript, PostgreSQL and Vitest.",
-    stack: "TypeScript · PostgreSQL · Vitest",
-    verification: ["Source reviewed", "Tests pass", "Live demo"],
-    explanation:
-      "I used a token bucket instead of a fixed window so bursts are bounded without penalising steady traffic.",
-  },
-  video: {
-    label: "Project demo",
-    title: "Optional demo video link",
-    note: "External video links only in the first release. Direct uploads are not implemented.",
-  },
-  workLogs: {
-    label: "Work log",
-    items: [
-      {
-        date: "18 Oct 2026",
-        title: "Added token-bucket rate limiting",
-        project: "Ledger API",
-        status: "done",
-        body: "Documented the trade-off between fixed and sliding windows.",
-      },
-      {
-        date: "11 Oct 2026",
-        title: "Wrote integration tests for ledger entries",
-        project: "Ledger API",
-        status: "done",
-        body: "Covered double-entry balance and rollback behaviour.",
-      },
-      {
-        date: "04 Oct 2026",
-        title: "Drafting architecture notes",
-        project: "Ledger API",
-        status: "in_progress",
-        body: "Mapping service boundaries before adding background jobs.",
-      },
-    ],
-  },
-  achievements: {
-    label: "Achievements",
-    items: [
-      {
-        title: "Hackathon finalist",
-        issuer: "Illustrative open hackathon",
-        date: "Sep 2026",
-      },
-      {
-        title: "Open-source contributor",
-        issuer: "Illustrative community project",
-        date: "Aug 2026",
-      },
-    ],
-  },
-  skills: [
-    {
-      name: "TypeScript",
-      evidence: "2 projects · 4 tasks",
-      lastActivity: "2 days ago",
-    },
-    {
-      name: "PostgreSQL",
-      evidence: "1 project · 3 tasks",
-      lastActivity: "5 days ago",
-    },
-    {
-      name: "Testing",
-      evidence: "1 project · 2 tasks",
-      lastActivity: "1 week ago",
-    },
-  ],
-  recruiterNote: {
-    text: "The project and work log show clear trade-off reasoning. Tests shipped with the API.",
-    context: "Illustrative recruiter note",
-  },
-  disclaimer: "Illustrative profile. Names, links and activity are fictional.",
 } as const;
 
 export const roadmap = {
@@ -372,8 +286,8 @@ export const finalCta = {
     href: "/sign-in",
   },
   recruiterCta: {
-    label: "Browse public projects",
-    href: "/projects",
+    label: "Browse candidates",
+    href: "/candidates",
   },
   microcopy: "Free to start. Public by default, private when you choose.",
 } as const;
@@ -384,9 +298,9 @@ export const footer = {
     {
       title: "Product",
       links: [
+        { label: "Browse candidates", href: "/candidates" },
         { label: "Browse projects", href: "/projects" },
         { label: "How it works", href: "/#how-it-works" },
-        { label: "Profile preview", href: "/#sample-record" },
         { label: "Roadmap", href: "/#roadmap" },
       ],
     },
@@ -405,5 +319,5 @@ export const footer = {
   ],
   copyright: "© 2026 HireInPublic.",
   disclaimer:
-    "HireInPublic is in active development. Sample profiles, links and activity are fictional.",
+    "HireInPublic is in active development. Features marked as next are still being built.",
 } as const;
