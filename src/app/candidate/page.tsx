@@ -106,8 +106,8 @@ export default async function CandidateDashboardPage({
             </div>
 
             <div className="px-5 pb-6 sm:px-8 sm:pb-8">
-              <div className="-mt-10 flex flex-wrap items-end justify-between gap-5 sm:-mt-12">
-                <div className="flex items-end gap-4">
+              <div className="relative">
+                <div className="absolute -top-10 left-0 z-10 sm:-top-12">
                   {profile.avatar_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -126,8 +126,10 @@ export default async function CandidateDashboardPage({
                       {getInitials(profile.display_name ?? profile.handle)}
                     </span>
                   )}
+                </div>
 
-                  <div className="min-w-0 pb-1">
+                <div className="flex flex-col gap-4 pt-12 sm:pt-14 lg:flex-row lg:items-end lg:justify-between lg:gap-5 lg:pt-0 lg:pl-28">
+                  <div className="min-w-0">
                     <p className="font-mono text-[10px] tracking-[0.14em] text-faint uppercase">
                       {profile.handle ? `@${profile.handle}` : "Profile setup incomplete"}
                     </p>
@@ -141,23 +143,23 @@ export default async function CandidateDashboardPage({
                         "Add a headline so recruiters know what kind of work you want to do."}
                     </p>
                   </div>
-                </div>
 
-                <div className="flex flex-wrap gap-2 pb-1">
-                  {profile.is_public && profile.handle ? (
+                  <div className="flex flex-wrap gap-2 lg:shrink-0 lg:pb-1">
+                    {profile.is_public && profile.handle ? (
+                      <Link
+                        href={`/${profile.handle}`}
+                        className="inline-flex min-h-10 items-center justify-center rounded-xs border border-line-strong px-4 py-2 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
+                      >
+                        View public profile
+                      </Link>
+                    ) : null}
                     <Link
-                      href={`/${profile.handle}`}
-                      className="inline-flex min-h-10 items-center justify-center rounded-xs border border-line-strong px-4 py-2 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
+                      href="/candidate/profile"
+                      className="inline-flex min-h-10 items-center justify-center rounded-xs bg-accent px-4 py-2 text-sm font-medium text-canvas transition-colors hover:bg-accent-soft"
                     >
-                      View public profile
+                      Edit profile
                     </Link>
-                  ) : null}
-                  <Link
-                    href="/candidate/profile"
-                    className="inline-flex min-h-10 items-center justify-center rounded-xs bg-accent px-4 py-2 text-sm font-medium text-canvas transition-colors hover:bg-accent-soft"
-                  >
-                    Edit profile
-                  </Link>
+                  </div>
                 </div>
               </div>
 
