@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { addToShortlist, removeFromShortlist } from "@/app/account/shortlist/actions";
+import { addToShortlist, removeFromShortlist } from "@/app/recruiter/shortlist/actions";
 import { ShortlistNoteForm } from "@/components/recruiter/shortlist-note-form";
 import type { ShortlistEntry } from "@/lib/profile/queries";
 

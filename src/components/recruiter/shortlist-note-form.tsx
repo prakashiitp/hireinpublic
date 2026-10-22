@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 
-import { saveShortlistNote, type ShortlistFormState } from "@/app/account/shortlist/actions";
+import { saveShortlistNote, type ShortlistFormState } from "@/app/recruiter/shortlist/actions";
 import { SHORTLIST_NOTE_MAX_LENGTH } from "@/lib/validation/shortlist";
 
 const initialState: ShortlistFormState = { status: "idle" };

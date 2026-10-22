@@ -3,9 +3,11 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { OnboardingForm } from "@/app/onboarding/onboarding-form";
+import { RecruiterOnboardingForm } from "@/app/onboarding/recruiter-onboarding-form";
+import { RoleChoice } from "@/app/onboarding/role-choice";
 import { Eyebrow } from "@/components/ui/eyebrow";
-import { getOwnProfile } from "@/lib/profile/queries";
-import { createClient } from "@/lib/supabase/server";
+import { getSessionProfile } from "@/lib/auth/authorization";
+import { dashboardPath, parseRole } from "@/lib/roles";
 
 export const metadata: Metadata = {
   title: "Finish setup — HireInPublic",
@@ -14,27 +16,28 @@ export const metadata: Metadata = {
 
 const errorMessages: Record<string, string> = {
   skip: "We could not skip onboarding. Please try again.",
+  role: "We could not save your account type. Please try again.",
+  "role-locked": "Your account type is already set and cannot be changed here.",
+  profile: "Your profile row could not be loaded. Sign out and sign back in.",
 };
+
+function first(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
+}
 
 export default async function OnboardingPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const [{ user, profile }, parameters] = await Promise.all([getSessionProfile(), searchParams]);
 
   if (!user) {
-    redirect("/sign-in");
+    redirect("/sign-in?next=%2Fonboarding");
   }
 
-  const [profile, parameters] = await Promise.all([getOwnProfile(), searchParams]);
-
   if (profile?.onboarding_completed_at) {
-    redirect("/account");
+    redirect(dashboardPath(profile.role));
   }
 
   if (!profile) {
@@ -42,7 +45,7 @@ export default async function OnboardingPage({
       <section className="border-b border-line">
         <div className="shell py-20">
           <div className="max-w-2xl">
-            <Eyebrow>Candidate setup</Eyebrow>
+            <Eyebrow>Account setup</Eyebrow>
             <h1 className="mt-6 font-display text-4xl leading-tight text-ink sm:text-5xl">
               Profile unavailable
             </h1>
@@ -62,21 +65,39 @@ export default async function OnboardingPage({
     );
   }
 
-  const error = Array.isArray(parameters.error) ? parameters.error[0] : parameters.error;
-  const errorMessage = error ? (errorMessages[error] ?? errorMessages.skip) : null;
+  const error = first(parameters.error);
+  const suggestedRole = profile.role_selected_at ? profile.role : parseRole(first(parameters.role));
+  const errorMessage = error ? (errorMessages[error] ?? errorMessages.role) : null;
+
+  const heading =
+    profile.role_selected_at === null
+      ? "Choose your workspace"
+      : profile.role === "recruiter"
+        ? "Set up your recruiter profile"
+        : "Set up your public work profile";
+
+  const intro =
+    profile.role_selected_at === null
+      ? "HireInPublic has two separate workspaces. Pick one to continue — the choice is locked to prevent role and permission confusion."
+      : profile.role === "recruiter"
+        ? "Add the details candidates see when you request a meeting. Recruiter profiles stay private and never appear in candidate discovery."
+        : "Start with the roles you want, the skills you can demonstrate, and the work you are interested in. You can refine everything from your workspace after this step.";
 
   return (
     <section className="border-b border-line">
       <div className="shell py-16 sm:py-20">
         <div className="max-w-3xl">
-          <Eyebrow>Candidate setup</Eyebrow>
+          <Eyebrow>
+            {profile.role_selected_at === null
+              ? "Account setup"
+              : profile.role === "recruiter"
+                ? "Recruiter setup"
+                : "Candidate setup"}
+          </Eyebrow>
           <h1 className="mt-6 font-display text-4xl leading-tight text-ink sm:text-5xl">
-            Set up your public work profile
+            {heading}
           </h1>
-          <p className="mt-5 text-base leading-7 text-muted">
-            Start with the roles you want, the skills you can demonstrate, and the work you are
-            interested in. You can refine everything from your account after this step.
-          </p>
+          <p className="mt-5 text-base leading-7 text-muted">{intro}</p>
 
           {errorMessage ? (
             <p
@@ -87,7 +108,13 @@ export default async function OnboardingPage({
             </p>
           ) : null}
 
-          <OnboardingForm profile={profile} />
+          {profile.role_selected_at === null ? (
+            <RoleChoice suggested={suggestedRole} />
+          ) : profile.role === "recruiter" ? (
+            <RecruiterOnboardingForm profile={profile} />
+          ) : (
+            <OnboardingForm profile={profile} />
+          )}
         </div>
       </div>
     </section>

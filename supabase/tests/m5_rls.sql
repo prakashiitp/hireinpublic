@@ -65,6 +65,7 @@ update public.profiles
 set
   handle = 'phase5-a',
   display_name = 'Phase Five A',
+  role_selected_at = now(),
   is_public = true,
   onboarding_completed_at = now()
 where id = '33333333-3333-3333-3333-333333333333';
@@ -73,6 +74,7 @@ update public.profiles
 set
   handle = 'phase5-b',
   display_name = 'Phase Five B',
+  role_selected_at = now(),
   is_public = false,
   onboarding_completed_at = now()
 where id = '44444444-4444-4444-4444-444444444444';

@@ -72,6 +72,8 @@ update public.profiles
 set
   handle = 'phase7-r',
   display_name = 'Phase Seven Recruiter',
+  role = 'recruiter'::public.user_role,
+  role_selected_at = now(),
   is_public = false,
   onboarding_completed_at = now()
 where id = '88888888-8888-8888-8888-888888888888';
@@ -80,6 +82,7 @@ update public.profiles
 set
   handle = 'phase7-c',
   display_name = 'Phase Seven Candidate',
+  role_selected_at = now(),
   is_public = true,
   onboarding_completed_at = now()
 where id = '99999999-9999-9999-9999-999999999999';
@@ -88,6 +91,7 @@ update public.profiles
 set
   handle = 'phase7-o',
   display_name = 'Phase Seven Other',
+  role_selected_at = now(),
   is_public = false,
   onboarding_completed_at = now()
 where id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
@@ -96,6 +100,7 @@ update public.profiles
 set
   handle = 'phase7-p',
   display_name = 'Phase Seven Private',
+  role_selected_at = now(),
   is_public = false,
   onboarding_completed_at = now()
 where id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';

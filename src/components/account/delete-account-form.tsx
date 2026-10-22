@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 
-import { deleteAccount, type DeleteAccountState } from "@/app/account/settings/actions";
+import { deleteAccount, type DeleteAccountState } from "@/lib/account/actions";
 
 const initialState: DeleteAccountState = { status: "idle" };
 

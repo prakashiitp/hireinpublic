@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { CandidateCard } from "@/components/profiles/candidate-card";
 import { Eyebrow } from "@/components/ui/eyebrow";
+import { getSessionProfile } from "@/lib/auth/authorization";
 import {
   availabilityLabels,
   careerTrackLabels,
@@ -91,7 +92,11 @@ function parsePage(value: string | undefined): number {
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : 1;
 }
 
-function buildCandidatePageHref(page: number, filters: CandidateFilters): string {
+function buildCandidatePageHref(
+  page: number,
+  filters: CandidateFilters,
+  basePath = "/candidates",
+): string {
   const parameters = new URLSearchParams();
 
   if (filters.skills) parameters.set("skills", filters.skills);
@@ -106,13 +111,15 @@ function buildCandidatePageHref(page: number, filters: CandidateFilters): string
 
   const search = parameters.toString();
 
-  return search ? `/candidates?${search}` : "/candidates";
+  return search ? `${basePath}?${search}` : basePath;
 }
 
 export default async function CandidatesDiscoveryPage({
   searchParams,
+  basePath = "/candidates",
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
+  basePath?: string;
 }) {
   const parameters = await searchParams;
   const filters: CandidateFilters = {
@@ -126,10 +133,21 @@ export default async function CandidatesDiscoveryPage({
     sort: parseSort(first(parameters.sort)),
   };
   const page = parsePage(first(parameters.page));
-  const [{ candidates, hasMore }, shortlistedHandles] = await Promise.all([
+  const [{ candidates, hasMore }, shortlistedHandles, session] = await Promise.all([
     getDiscoverableCandidates(filters, page),
     getShortlistedHandles(),
+    getSessionProfile(),
   ]);
+  const recruiterWorkspace = basePath !== "/candidates";
+  const cta = recruiterWorkspace
+    ? { href: "/recruiter/shortlist", label: "My shortlist" }
+    : !session.user
+      ? { href: "/sign-in", label: "Create your profile" }
+      : !session.profile?.role_selected_at || !session.profile.onboarding_completed_at
+        ? { href: "/onboarding", label: "Finish setup" }
+        : session.profile.role === "recruiter"
+          ? { href: "/recruiter/shortlist", label: "My shortlist" }
+          : { href: "/candidate", label: "Your workspace" };
   const hasFilters = Boolean(
     filters.skills ||
     filters.targetRole ||
@@ -139,8 +157,8 @@ export default async function CandidatesDiscoveryPage({
     filters.workMode ||
     filters.location,
   );
-  const previousHref = page > 1 ? buildCandidatePageHref(page - 1, filters) : null;
-  const nextHref = hasMore ? buildCandidatePageHref(page + 1, filters) : null;
+  const previousHref = page > 1 ? buildCandidatePageHref(page - 1, filters, basePath) : null;
+  const nextHref = hasMore ? buildCandidatePageHref(page + 1, filters, basePath) : null;
   const firstResult = (page - 1) * CANDIDATE_DISCOVERY_PAGE_SIZE + 1;
   const lastResult = firstResult + candidates.length - 1;
 
@@ -161,15 +179,15 @@ export default async function CandidatesDiscoveryPage({
           </div>
 
           <Link
-            href="/sign-in"
+            href={cta.href}
             className="inline-flex min-h-11 items-center justify-center rounded-xs border border-line-strong px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
           >
-            Create your profile
+            {cta.label}
           </Link>
         </div>
 
         <form
-          action="/candidates"
+          action={basePath}
           method="get"
           className="mt-10 border border-line bg-surface p-5 sm:p-6"
         >
@@ -351,7 +369,7 @@ export default async function CandidatesDiscoveryPage({
               </button>
               {hasFilters ? (
                 <Link
-                  href="/candidates"
+                  href={basePath}
                   className="inline-flex min-h-11 items-center justify-center rounded-xs border border-line-strong px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
                 >
                   Clear all
@@ -395,7 +413,7 @@ export default async function CandidatesDiscoveryPage({
               </Link>
             ) : hasFilters ? (
               <Link
-                href="/candidates"
+                href={basePath}
                 className="mt-5 inline-flex min-h-11 items-center justify-center rounded-xs border border-line-strong px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
               >
                 Clear filters

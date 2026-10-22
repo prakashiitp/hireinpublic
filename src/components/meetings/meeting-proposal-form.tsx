@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState, type ReactNode } from "react";
 
-import { proposeMeeting, type MeetingFormState } from "@/app/account/meetings/actions";
+import { proposeMeeting, type MeetingFormState } from "@/lib/meetings/actions";
 import { MeetingTimeField } from "@/components/meetings/meeting-time-field";
 import { formatMeetingDuration } from "@/lib/meetings/format";
 import {
@@ -63,7 +63,7 @@ export function MeetingProposalForm({
       <div className="mt-5 border border-verified/40 bg-verified/10 px-4 py-4">
         <p className="text-sm leading-6 text-ink">{state.message}</p>
         <Link
-          href="/account/meetings"
+          href="/recruiter/meetings"
           className="mt-3 inline-flex min-h-9 items-center justify-center rounded-xs border border-line-strong px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-accent hover:text-accent"
         >
           Open your meetings

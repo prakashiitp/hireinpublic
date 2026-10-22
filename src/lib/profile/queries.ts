@@ -30,6 +30,9 @@ export type OwnProfile = Pick<
   | "is_public"
   | "published_at"
   | "onboarding_completed_at"
+  | "role"
+  | "role_selected_at"
+  | "company"
 >;
 
 export type PublicProfile = Database["public"]["Views"]["public_profiles"]["Row"];
@@ -50,7 +53,7 @@ export const getOwnProfile = cache(async (): Promise<OwnProfile | null> => {
   const { data, error } = await supabase
     .from("profiles")
     .select(
-      "handle, display_name, headline, bio, location, website_url, avatar_url, primary_track, availability, target_roles, interests, experience_level, work_modes, is_public, published_at, onboarding_completed_at",
+      "handle, display_name, headline, bio, location, website_url, avatar_url, primary_track, availability, target_roles, interests, experience_level, work_modes, is_public, published_at, onboarding_completed_at, role, role_selected_at, company",
     )
     .eq("id", user.id)
     .maybeSingle();

@@ -69,6 +69,8 @@ update public.profiles
 set
   handle = 'phase6-ra',
   display_name = 'Phase Six Recruiter A',
+  role = 'recruiter'::public.user_role,
+  role_selected_at = now(),
   is_public = false,
   onboarding_completed_at = now()
 where id = '55555555-5555-5555-5555-555555555555';
@@ -77,6 +79,8 @@ update public.profiles
 set
   handle = 'phase6-rb',
   display_name = 'Phase Six Recruiter B',
+  role = 'recruiter'::public.user_role,
+  role_selected_at = now(),
   is_public = false,
   onboarding_completed_at = now()
 where id = '66666666-6666-6666-6666-666666666666';
@@ -85,6 +89,7 @@ update public.profiles
 set
   handle = 'phase6-c',
   display_name = 'Phase Six Candidate',
+  role_selected_at = now(),
   is_public = true,
   experience_level = 'entry'::public.experience_level,
   work_modes = array['remote', 'hybrid'],

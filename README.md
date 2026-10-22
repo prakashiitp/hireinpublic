@@ -7,7 +7,9 @@ An evidence-backed professional record for early-career candidates and recruiter
 ## What is implemented
 
 - Public marketing landing page
-- GitHub OAuth signup and candidate onboarding
+- GitHub OAuth signup, a permanent candidate/recruiter account choice, and
+  role-specific onboarding
+- Separate `/candidate/*` and `/recruiter/*` workspaces, guarded on the server
 - Candidate profile with target roles, interests, avatar, headline, bio and links
 - Project records with repository, demo and video links
 - Skills and achievements with public/private visibility
@@ -17,7 +19,8 @@ An evidence-backed professional record for early-career candidates and recruiter
 - Public candidate discovery by skill, hiring role, career track, experience level,
   work arrangement, availability and location, sortable by newest or most evidence
 - Experience level and work arrangements (remote / hybrid / onsite) on profiles
-- A private recruiter shortlist with notes only the owning recruiter can read
+- A private recruiter profile, plus a private shortlist with notes only the owning
+  recruiter can read
 - Meeting requests where a recruiter proposes a time and only the candidate can
   accept or decline; changing an accepted meeting requires a fresh response
 - Self-service account deletion that removes the Supabase Auth user and, by
@@ -25,6 +28,33 @@ An evidence-backed professional record for early-career candidates and recruiter
   evidence link, shortlist entry and meeting
 
 Streaks, focus-sharing, rankings, job listings and monetization are later phases.
+
+## Roles and workspaces
+
+A signed-in user chooses **candidate** or **recruiter** exactly once during
+onboarding. The choice is stored on the profile and locked; it cannot be changed
+by a query parameter, a form field or a direct column update. The role decides
+both the workspace and every permission check.
+
+| Route                                                    | Who can use it                           | Purpose                                                |
+| -------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------ |
+| `/onboarding`                                            | Signed-in users without a finished setup | Pick a role once, then complete that role's onboarding |
+| `/candidate`                                             | Candidates only                          | Candidate dashboard                                    |
+| `/candidate/profile`, `/projects`, `/evidence`, `/tasks` | Candidates only                          | Manage the public work record                          |
+| `/candidate/meetings`                                    | Candidates only                          | Answer incoming meeting requests                       |
+| `/candidate/settings`                                    | Candidates only                          | Account and deletion settings                          |
+| `/recruiter`                                             | Recruiters only                          | Recruiter dashboard                                    |
+| `/recruiter/discover`                                    | Recruiters only                          | Search candidates                                      |
+| `/recruiter/shortlist`                                   | Recruiters only                          | Private shortlist and notes                            |
+| `/recruiter/meetings`                                    | Recruiters only                          | Manage outgoing meeting requests                       |
+| `/recruiter/profile`, `/settings`                        | Recruiters only                          | Private recruiter profile and account settings         |
+| `/account`                                               | Any signed-in user                       | Dispatches to the role's dashboard                     |
+| `/candidates`, `/{handle}`                               | Public                                   | Public discovery and candidate profiles                |
+
+The server reads the role from the database on every request. Workspace layouts,
+page actions and meeting/shortlist actions all re-check it, and the database
+guards enforce the same rules. A recruiter can never open a candidate workspace
+(or the reverse); `/account` is only a dispatcher, not a shared workspace.
 
 ## Requirements
 
@@ -91,6 +121,9 @@ Migrations live in `supabase/migrations/` and are applied in this order:
 7. `20261021170000_recruiter_tooling.sql` — M6 experience level, work modes, evidence counts and the private recruiter shortlist
 8. `20261022100000_meetings.sql` — M7 meeting requests with candidate consent
 9. `20261022120000_delete_account.sql` — M8 self-service account deletion
+10. `20261022140000_role_separation.sql` — M9 permanent role choice, role guards, recruiter privacy and candidate-only discovery
+11. `20261022150000_reserve_role_handles.sql` — M10 reserves `/candidate`, `/candidates`, `/onboarding` and `/recruiter` as profile handles
+12. `20261022160000_onboarding_requires_role.sql` — M11 prevents onboarding from completing before a role is chosen
 
 Rules:
 
@@ -103,11 +136,20 @@ Rules:
 - M8 expects M1–M7 to already be applied. It asserts that the whole owned data
   graph still cascades before it creates the deletion function, so a changed
   foreign key fails the migration instead of leaving a half-working delete.
-- The Phase 2 application routes depend on M4, `/account/tasks` depends on M5,
-  `/account/shortlist` and the discovery filters depend on M6,
-  `/account/meetings` plus the profile meeting panel depend on M7, and
-  `/account/settings` depends on M8; they will not work against a database that
-  only has the earlier migrations.
+- M9 expects M1–M8 to already be applied. It backfills `role_selected_at` for
+  completed profiles, forces existing recruiter profiles private, and installs
+  the role chooser, guards and candidate-only `public_profiles` filter.
+- M10 expects M9. It fails rather than reserving a route handle if an existing
+  profile already uses one of the new reserved names.
+- M11 expects M10. It refuses to apply if any completed profile is missing a
+  role choice, then adds a permanent check constraint so onboarding cannot be
+  marked complete before `set_my_role()` has run.
+- The Phase 2 application routes depend on M4, `/candidate/tasks` depends on M5,
+  `/recruiter/shortlist` and the discovery filters depend on M6,
+  `/candidate/meetings` and `/recruiter/meetings` plus the profile meeting panel
+  depend on M7, settings depends on M8, the role-specific workspaces depend on
+  M9, and role route handles and the onboarding invariant depend on M10/M11.
+  They will not work against a database that only has the earlier migrations.
 
 ### Applying with the script
 
@@ -145,9 +187,12 @@ run in a disposable development database:
 - `supabase/tests/m6_rls.sql` — run after M6
 - `supabase/tests/m7_rls.sql` — run after M7
 - `supabase/tests/m8_rls.sql` — run after M8
+- `supabase/tests/m9_rls.sql` — run after M9 through M11; covers role choice, role
+  locks, onboarding-before-role rejection, recruiter privacy, candidate-work
+  guards, shortlist/meeting guards, view shape, ACLs and reserved role handles
 
 `m2_rls.sql` asserts the twelve-column M2 view, so it stops being valid once M4
-widens `public_profiles`. Everything else can be run against an M1–M8 database.
+widens `public_profiles`. Everything else can be run against an M1–M11 database.
 
 Run them as the `postgres` role, for example:
 
@@ -158,18 +203,30 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/m5_rls.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/m6_rls.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/m7_rls.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/m8_rls.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/m9_rls.sql
 ```
 
-They exercise the real `anon` and `authenticated` roles, RLS policies,
-column-level grants, ownership checks and public views.
-
-Do not run these suites against the hosted/production project: they create
-temporary `auth.users` rows (rolled back at the end) and assume a dedicated
-database. Use a disposable cluster or a separate development project instead.
+`npm run db:apply:verify` applies pending migrations and runs the m4–m9 suites
+in order. The suites create temporary `auth.users` rows inside a transaction and
+roll them back, but they still assume a dedicated database and must not be run
+against production.
 
 ## Security model
 
 - Base tables are private by default and protected by row-level security.
+- A profile's role is chosen once through `public.set_my_role()`, a
+  `SECURITY DEFINER` RPC with an empty `search_path`. `role` and
+  `role_selected_at` are not client-writable columns, and an existing choice
+  cannot be changed. Onboarding completion also requires a role choice, enforced
+  by `profiles_onboarding_requires_role`.
+- Recruiters can never publish a candidate profile: a database constraint keeps
+  `is_public = false` and `published_at = null`, and `public_profiles` filters to
+  `role = 'candidate'`, so recruiters never appear in discovery or public pages.
+- Database triggers reject candidate work (projects, skills, achievements,
+  evidence, tasks) owned by a non-candidate, recruiter actions (shortlist and
+  meeting proposals) by a non-recruiter, shortlisting a non-candidate, and
+  meetings whose candidate is not a candidate. The application checks the same
+  rules before calling, but the database is the final authority.
 - Public pages read allowlisted projection views, never the base tables.
 - Skills and achievements are private until their owner publishes them.
 - Public evidence is shown only when the skill, the parent profile and the
@@ -208,7 +265,8 @@ database. Use a disposable cluster or a separate development project instead.
   tasks. Shortlist entries, notes, meetings, payment and sponsorship never
   influence ordering.
 - Column-level grants keep server-owned fields such as `source`, `role`,
-  `completed_at` and `published_at` out of client writes.
+  `role_selected_at`, `completed_at` and `published_at` out of client writes.
+  `company` is recruiter-owned profile data and is granted to `authenticated`.
 
 ## Project structure
 

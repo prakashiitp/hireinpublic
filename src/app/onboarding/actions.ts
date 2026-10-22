@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { createClient } from "@/lib/supabase/server";
+import { getActionActor } from "@/lib/auth/authorization";
+import { dashboardPath, parseRole } from "@/lib/roles";
 import { mapSkillError, parseSkillNames } from "@/lib/validation/evidence";
 import {
   mapProfileError,
@@ -12,6 +13,11 @@ import {
   type ProfileFieldErrors,
   type ProfileInput,
 } from "@/lib/validation/profile";
+import {
+  validateRecruiterProfile,
+  type RecruiterFieldErrors,
+  type RecruiterProfileInput,
+} from "@/lib/validation/recruiter";
 
 export type OnboardingFieldErrors = ProfileFieldErrors & {
   skills?: string;
@@ -21,6 +27,12 @@ export type OnboardingFormState = {
   status: "idle" | "success" | "error";
   message?: string;
   fieldErrors?: OnboardingFieldErrors;
+};
+
+export type RecruiterOnboardingFormState = {
+  status: "idle" | "success" | "error";
+  message?: string;
+  fieldErrors?: RecruiterFieldErrors;
 };
 
 function readField(formData: FormData, name: string): string {
@@ -51,6 +63,19 @@ function onboardingInputFromFormData(formData: FormData): ProfileInput {
   };
 }
 
+function recruiterInputFromFormData(formData: FormData): RecruiterProfileInput {
+  return {
+    handle: readField(formData, "handle"),
+    displayName: readField(formData, "displayName"),
+    headline: readField(formData, "headline"),
+    company: readField(formData, "company"),
+    location: readField(formData, "location"),
+    websiteUrl: readField(formData, "websiteUrl"),
+    avatarUrl: readField(formData, "avatarUrl"),
+    bio: readField(formData, "bio"),
+  };
+}
+
 function profileErrorState(error: ProfileDbError): OnboardingFormState {
   const mapped = mapProfileError(error);
 
@@ -61,13 +86,62 @@ function profileErrorState(error: ProfileDbError): OnboardingFormState {
   };
 }
 
+function recruiterErrorState(error: ProfileDbError): RecruiterOnboardingFormState {
+  const mapped = mapProfileError(error);
+  const text = `${error.message ?? ""} ${error.details ?? ""}`.toLowerCase();
+
+  if (error.code === "23514" && text.includes("profiles_company")) {
+    return {
+      status: "error",
+      message: "Check the company name and try again.",
+      fieldErrors: { company: "Check the company name and try again." },
+    };
+  }
+
+  return {
+    status: "error",
+    message: mapped.message,
+    fieldErrors: mapped.fieldErrors,
+  };
+}
+
 async function revalidateOnboardingSurfaces(handle: string | null) {
-  revalidatePath("/account");
   revalidatePath("/onboarding");
+  revalidatePath("/candidate");
+  revalidatePath("/recruiter");
+  revalidatePath("/account");
 
   if (handle) {
     revalidatePath(`/${handle}`);
   }
+}
+
+/**
+ * One-time, server-authoritative role choice. The URL's `role` parameter only
+ * preselects a card; this function is the only write path.
+ */
+export async function chooseRole(formData: FormData) {
+  const desired = parseRole(formData.get("role"));
+
+  if (!desired) {
+    redirect("/onboarding?error=role");
+  }
+
+  const actor = await getActionActor();
+
+  if (!actor) {
+    redirect("/sign-in?next=%2Fonboarding");
+  }
+
+  const { error } = await actor.supabase.rpc("set_my_role", { desired });
+
+  if (error) {
+    const reason = error.code === "42501" ? "role-locked" : "role";
+    redirect(`/onboarding?error=${reason}`);
+  }
+
+  await revalidateOnboardingSurfaces(actor.profile.handle);
+  redirect("/onboarding");
 }
 
 export async function completeOnboarding(
@@ -76,17 +150,33 @@ export async function completeOnboarding(
 ): Promise<OnboardingFormState> {
   void previousState;
 
-  const supabase = await createClient();
+  const actor = await getActionActor();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
+  if (!actor) {
     return {
       status: "error",
       message: "Your session has expired. Sign in again and retry.",
     };
+  }
+
+  const { supabase, userId, profile } = actor;
+
+  if (profile.role !== "candidate") {
+    return {
+      status: "error",
+      message: "This account is set up as a recruiter. Use the recruiter setup instead.",
+    };
+  }
+
+  if (!profile.role_selected_at) {
+    const { error } = await supabase.rpc("set_my_role", { desired: "candidate" });
+
+    if (error) {
+      return {
+        status: "error",
+        message: "Your account type could not be saved. Refresh the page and try again.",
+      };
+    }
   }
 
   const { errors: profileErrors, values } = validateProfile(onboardingInputFromFormData(formData));
@@ -117,7 +207,7 @@ export async function completeOnboarding(
   }
 
   // Save the profile basics first. Onboarding is only marked complete after the
-  // initial skills are stored, so a failed migration leaves the account in a
+  // initial skills are stored, so a failed write leaves the account in a
   // recoverable state rather than pretending setup finished.
   const { data: updated, error: updateError } = await supabase
     .from("profiles")
@@ -130,7 +220,7 @@ export async function completeOnboarding(
       target_roles: values.targetRoles,
       interests: values.interests,
     })
-    .eq("id", user.id)
+    .eq("id", userId)
     .select("handle")
     .maybeSingle();
 
@@ -149,7 +239,7 @@ export async function completeOnboarding(
     const { data: existingSkills, error: existingError } = await supabase
       .from("skills")
       .select("name")
-      .eq("profile_id", user.id);
+      .eq("profile_id", userId);
 
     if (existingError) {
       return {
@@ -164,7 +254,7 @@ export async function completeOnboarding(
     const rows = parsedSkills.values
       .filter((name) => !existingNames.has(name.toLocaleLowerCase("en")))
       .map((name) => ({
-        profile_id: user.id,
+        profile_id: userId,
         name,
         is_public: true,
       }));
@@ -184,7 +274,7 @@ export async function completeOnboarding(
   const { error: completeError } = await supabase
     .from("profiles")
     .update({ onboarding_completed_at: new Date().toISOString() })
-    .eq("id", user.id);
+    .eq("id", userId);
 
   if (completeError) {
     return {
@@ -194,29 +284,94 @@ export async function completeOnboarding(
   }
 
   await revalidateOnboardingSurfaces(values.handle);
-  redirect("/account?status=onboarded");
+  redirect("/candidate?status=onboarded");
+}
+
+export async function completeRecruiterOnboarding(
+  previousState: RecruiterOnboardingFormState,
+  formData: FormData,
+): Promise<RecruiterOnboardingFormState> {
+  void previousState;
+
+  const actor = await getActionActor();
+
+  if (!actor) {
+    return {
+      status: "error",
+      message: "Your session has expired. Sign in again and retry.",
+    };
+  }
+
+  if (actor.profile.role !== "recruiter" || !actor.profile.role_selected_at) {
+    return {
+      status: "error",
+      message: "Choose the recruiter account type before completing recruiter setup.",
+    };
+  }
+
+  const { errors, values } = validateRecruiterProfile(recruiterInputFromFormData(formData));
+
+  if (Object.keys(errors).length > 0) {
+    return {
+      status: "error",
+      message: "Fix the highlighted fields and try again.",
+      fieldErrors: errors,
+    };
+  }
+
+  const { data: updated, error: updateError } = await actor.supabase
+    .from("profiles")
+    .update({
+      handle: values.handle,
+      display_name: values.displayName,
+      headline: values.headline,
+      company: values.company,
+      location: values.location,
+      website_url: values.websiteUrl,
+      avatar_url: values.avatarUrl,
+      bio: values.bio,
+      is_public: false,
+      onboarding_completed_at: new Date().toISOString(),
+    })
+    .eq("id", actor.userId)
+    .select("handle")
+    .maybeSingle();
+
+  if (updateError) {
+    return recruiterErrorState(updateError);
+  }
+
+  if (!updated) {
+    return {
+      status: "error",
+      message: "Your profile row could not be found. Sign out and sign in again.",
+    };
+  }
+
+  await revalidateOnboardingSurfaces(values.handle);
+  redirect("/recruiter?status=onboarded");
 }
 
 export async function skipOnboarding() {
-  const supabase = await createClient();
+  const actor = await getActionActor();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    redirect("/sign-in");
+  if (!actor) {
+    redirect("/sign-in?next=%2Fonboarding");
   }
 
-  const { error } = await supabase
+  if (actor.profile.role !== "candidate" || !actor.profile.role_selected_at) {
+    redirect("/onboarding?error=role");
+  }
+
+  const { error } = await actor.supabase
     .from("profiles")
     .update({ onboarding_completed_at: new Date().toISOString() })
-    .eq("id", user.id);
+    .eq("id", actor.userId);
 
   if (error) {
     redirect("/onboarding?error=skip");
   }
 
   await revalidateOnboardingSurfaces(null);
-  redirect("/account?status=onboarding-skipped");
+  redirect(`${dashboardPath("candidate")}?status=onboarding-skipped`);
 }

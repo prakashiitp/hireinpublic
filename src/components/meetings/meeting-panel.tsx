@@ -78,7 +78,7 @@ export function MeetingPanel({
         </p>
 
         <Link
-          href="/account/meetings"
+          href="/recruiter/meetings"
           className="mt-4 inline-flex min-h-9 items-center justify-center rounded-xs border border-line-strong px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-accent hover:text-accent"
         >
           Manage this request

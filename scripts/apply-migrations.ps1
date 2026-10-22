@@ -19,7 +19,7 @@
   Postgres connection string, for example a Supabase session-pooler URI.
 
 .PARAMETER RunTests
-  Also run the SQL security suites (m4_rls.sql through m8_rls.sql).
+  Also run the SQL security suites (m4_rls.sql through m9_rls.sql).
   All suites are transactional and roll back. m2_rls.sql is intentionally not
   included: it asserts the twelve-column M2 view and only runs on a database
   stopped at M1-M3.
@@ -375,7 +375,8 @@ $suites = @(
   "supabase\tests\m5_rls.sql",
   "supabase\tests\m6_rls.sql",
   "supabase\tests\m7_rls.sql",
-  "supabase\tests\m8_rls.sql"
+  "supabase\tests\m8_rls.sql",
+  "supabase\tests\m9_rls.sql"
 )
 
 Write-Host ""

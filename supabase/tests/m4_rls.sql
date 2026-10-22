@@ -68,6 +68,7 @@ update public.profiles
 set
   handle = 'phase2-a',
   display_name = 'Phase Two A',
+  role_selected_at = now(),
   headline = 'Backend learner',
   bio = 'Public bio',
   location = 'Remote',
@@ -84,6 +85,7 @@ update public.profiles
 set
   handle = 'phase2-b',
   display_name = 'Phase Two B',
+  role_selected_at = now(),
   is_public = false,
   target_roles = array['data_engineering'],
   interests = array['postgres']

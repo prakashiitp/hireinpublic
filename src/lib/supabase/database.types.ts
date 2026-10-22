@@ -66,6 +66,8 @@ export type Database = {
           avatar_url: string | null;
           github_username: string | null;
           role: UserRole;
+          role_selected_at: string | null;
+          company: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -89,6 +91,8 @@ export type Database = {
           avatar_url?: string | null;
           github_username?: string | null;
           role?: UserRole;
+          role_selected_at?: string | null;
+          company?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -112,6 +116,8 @@ export type Database = {
           avatar_url?: string | null;
           github_username?: string | null;
           role?: UserRole;
+          role_selected_at?: string | null;
+          company?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -492,6 +498,10 @@ export type Database = {
       delete_my_account: {
         Args: Record<PropertyKey, never>;
         Returns: undefined;
+      };
+      set_my_role: {
+        Args: { desired: UserRole };
+        Returns: UserRole;
       };
     };
     Enums: {

@@ -12,7 +12,7 @@ import { createClient } from "@/lib/supabase/server";
  */
 function safeRedirectPath(next: string | null, origin: string): string {
   if (!next || !next.startsWith("/") || next.startsWith("//")) {
-    return "/account";
+    return "/onboarding";
   }
 
   try {
@@ -22,7 +22,7 @@ function safeRedirectPath(next: string | null, origin: string): string {
     // `/\evil.com`, because the parser treats the backslash as a separator
     // and would otherwise build a protocol-relative URL.
     if (target.origin !== origin) {
-      return "/account";
+      return "/onboarding";
     }
 
     const path = `${target.pathname}${target.search}${target.hash}`;
@@ -31,12 +31,12 @@ function safeRedirectPath(next: string | null, origin: string): string {
     // value (`/..//evil.com` becomes `//evil.com`), so the value handed back
     // as a relative redirect must start with exactly one slash.
     if (!path.startsWith("/") || path.startsWith("//")) {
-      return "/account";
+      return "/onboarding";
     }
 
     return path;
   } catch {
-    return "/account";
+    return "/onboarding";
   }
 }
 

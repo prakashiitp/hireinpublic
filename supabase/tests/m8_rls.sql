@@ -1,7 +1,7 @@
 -- M8 account deletion: authorization, cascade and isolation verification
 --
 -- Run this manually as the `postgres` role in a dedicated development database
--- AFTER applying M1 through M8 in order. Like the other verification scripts, it
+-- AFTER applying M1 through M9 in order. Like the other verification scripts, it
 -- is transactional and ends with ROLLBACK. It creates temporary auth.users rows
 -- (and their trigger-created profiles plus fixtures), exercises deletion as two
 -- different users, then rolls everything back.
@@ -11,9 +11,13 @@
 --   2. The function takes no arguments, so it can never name another user.
 --   3. Deleting a user removes their auth row, profile and every owned row.
 --   4. Rows referencing the deleted user disappear, including rows owned by
---      other users (shortlist entries and meetings about them). No other
---      account, unrelated row or unrelated shortlist entry is modified.
+--      other users. No other account, unrelated row or unrelated shortlist
+--      entry is modified.
 --   5. A second call with a stale token cannot delete anything else; it raises.
+--
+-- M9 role separation is exercised here too: A and D are candidates who own
+-- candidate work; B and C are recruiters who own shortlist entries and meeting
+-- requests about those candidates. No account owns both sides.
 --
 -- ROLLBACK SAFETY: the final ROLLBACK only runs if every preceding statement
 -- succeeds. An uncaught assertion aborts the transaction and skips it. Run this
@@ -118,9 +122,9 @@ $$;
 -- ---------------------------------------------------------------------------
 -- 2. Fixtures
 -- ---------------------------------------------------------------------------
--- A (phase8-a) and B (phase8-b) are public so they can be meeting candidates.
--- C (phase8-c) is a private recruiter. Every row is tracked by a temporary id
--- table so the assertions never depend on global counts.
+-- A and D are candidates (A owns candidate work). B and C are recruiters who
+-- shortlist and request meetings with candidates. Every row is tracked by a
+-- temporary id table so the assertions never depend on global counts.
 create temporary table m8_ids (
   name text primary key,
   id uuid not null
@@ -131,11 +135,7 @@ values
   ('a_project', gen_random_uuid()),
   ('a_skill', gen_random_uuid()),
   ('a_achievement', gen_random_uuid()),
-  ('a_task', gen_random_uuid()),
-  ('b_project', gen_random_uuid()),
-  ('b_skill', gen_random_uuid()),
-  ('b_task', gen_random_uuid()),
-  ('c_project', gen_random_uuid());
+  ('a_task', gen_random_uuid());
 
 select set_config('request.jwt.claim.sub', '', true);
 
@@ -155,12 +155,19 @@ values
     '33333333-3333-3333-3333-333333333333',
     'phase8-c@example.test',
     jsonb_build_object('full_name', 'Phase Eight C', 'user_name', 'phase8-c')
+  ),
+  (
+    '44444444-4444-4444-4444-444444444444',
+    'phase8-d@example.test',
+    jsonb_build_object('full_name', 'Phase Eight D', 'user_name', 'phase8-d')
   );
 
 update public.profiles
 set
   handle = 'phase8-a',
   display_name = 'Phase Eight A',
+  role = 'candidate'::public.user_role,
+  role_selected_at = now(),
   is_public = true,
   onboarding_completed_at = now()
 where id = '11111111-1111-1111-1111-111111111111';
@@ -169,7 +176,10 @@ update public.profiles
 set
   handle = 'phase8-b',
   display_name = 'Phase Eight B',
-  is_public = true,
+  role = 'recruiter'::public.user_role,
+  role_selected_at = now(),
+  company = 'Phase Eight Recruiting',
+  is_public = false,
   onboarding_completed_at = now()
 where id = '22222222-2222-2222-2222-222222222222';
 
@@ -177,44 +187,37 @@ update public.profiles
 set
   handle = 'phase8-c',
   display_name = 'Phase Eight C',
+  role = 'recruiter'::public.user_role,
+  role_selected_at = now(),
   is_public = false,
   onboarding_completed_at = now()
 where id = '33333333-3333-3333-3333-333333333333';
 
--- A owns one of each kind of row.
+update public.profiles
+set
+  handle = 'phase8-d',
+  display_name = 'Phase Eight D',
+  role = 'candidate'::public.user_role,
+  role_selected_at = now(),
+  is_public = true,
+  onboarding_completed_at = now()
+where id = '44444444-4444-4444-4444-444444444444';
+
+-- A owns one of each kind of candidate row.
 insert into public.projects (id, profile_id, title, summary)
-values
-  (
-    (select id from m8_ids where name = 'a_project'),
-    '11111111-1111-1111-1111-111111111111',
-    'Phase Eight A project',
-    'A project that must disappear with its owner.'
-  ),
-  (
-    (select id from m8_ids where name = 'b_project'),
-    '22222222-2222-2222-2222-222222222222',
-    'Phase Eight B project',
-    'B project must survive A deleting themself.'
-  ),
-  (
-    (select id from m8_ids where name = 'c_project'),
-    '33333333-3333-3333-3333-333333333333',
-    'Phase Eight C project',
-    'C project must always survive.'
-  );
+values (
+  (select id from m8_ids where name = 'a_project'),
+  '11111111-1111-1111-1111-111111111111',
+  'Phase Eight A project',
+  'A project that must disappear with its owner.'
+);
 
 insert into public.skills (id, profile_id, name)
-values
-  (
-    (select id from m8_ids where name = 'a_skill'),
-    '11111111-1111-1111-1111-111111111111',
-    'Phase Eight A skill'
-  ),
-  (
-    (select id from m8_ids where name = 'b_skill'),
-    '22222222-2222-2222-2222-222222222222',
-    'Phase Eight B skill'
-  );
+values (
+  (select id from m8_ids where name = 'a_skill'),
+  '11111111-1111-1111-1111-111111111111',
+  'Phase Eight A skill'
+);
 
 insert into public.achievements (id, profile_id, title)
 values (
@@ -230,38 +233,25 @@ values (
 );
 
 insert into public.tasks (id, profile_id, title)
-values
-  (
-    (select id from m8_ids where name = 'a_task'),
-    '11111111-1111-1111-1111-111111111111',
-    'Phase Eight A task'
-  ),
-  (
-    (select id from m8_ids where name = 'b_task'),
-    '22222222-2222-2222-2222-222222222222',
-    'Phase Eight B task'
-  );
+values (
+  (select id from m8_ids where name = 'a_task'),
+  '11111111-1111-1111-1111-111111111111',
+  'Phase Eight A task'
+);
 
--- Shortlist rows: two about A, one by A, one unrelated (B -> C).
+-- Shortlist rows: two about A, two unrelated (B -> D and C -> D).
 insert into public.recruiter_shortlist (recruiter_id, candidate_handle, note)
 values
   ('22222222-2222-2222-2222-222222222222', 'phase8-a', 'B saved A.'),
   ('33333333-3333-3333-3333-333333333333', 'phase8-a', 'C saved A.'),
-  ('11111111-1111-1111-1111-111111111111', 'phase8-b', 'A saved B.'),
-  ('22222222-2222-2222-2222-222222222222', 'phase8-c', 'B saved C: unrelated.');
+  ('22222222-2222-2222-2222-222222222222', 'phase8-d', 'B saved D: unrelated to A.'),
+  ('33333333-3333-3333-3333-333333333333', 'phase8-d', 'C saved D: unrelated to A.');
 
--- Meetings: one by A, one for A, one unrelated recruiter C -> A.
+-- Meetings: two about A, one unrelated (C -> D).
 insert into public.meetings (
   recruiter_id, candidate_handle, title, starts_at, duration_minutes
 )
 values
-  (
-    '11111111-1111-1111-1111-111111111111',
-    'phase8-b',
-    'A meets B',
-    date_trunc('second', now()) + interval '3 days',
-    30
-  ),
   (
     '22222222-2222-2222-2222-222222222222',
     'phase8-a',
@@ -275,6 +265,13 @@ values
     'C meets A',
     date_trunc('second', now()) + interval '5 days',
     30
+  ),
+  (
+    '33333333-3333-3333-3333-333333333333',
+    'phase8-d',
+    'C meets D',
+    date_trunc('second', now()) + interval '6 days',
+    30
   );
 
 do $$
@@ -282,9 +279,10 @@ begin
   if (select count(*) from public.profiles where id in (
     '11111111-1111-1111-1111-111111111111',
     '22222222-2222-2222-2222-222222222222',
-    '33333333-3333-3333-3333-333333333333'
-  )) <> 3 then
-    raise exception 'fixtures did not create three profiles';
+    '33333333-3333-3333-3333-333333333333',
+    '44444444-4444-4444-4444-444444444444'
+  )) <> 4 then
+    raise exception 'fixtures did not create four profiles';
   end if;
 
   if (select count(*) from public.recruiter_shortlist) <> 4 then
@@ -340,8 +338,9 @@ begin
   if (select count(*) from auth.users where id in (
     '11111111-1111-1111-1111-111111111111',
     '22222222-2222-2222-2222-222222222222',
-    '33333333-3333-3333-3333-333333333333'
-  )) <> 3 then
+    '33333333-3333-3333-3333-333333333333',
+    '44444444-4444-4444-4444-444444444444'
+  )) <> 4 then
     raise exception 'the direct auth.users delete changed data';
   end if;
 end
@@ -427,26 +426,12 @@ begin
     raise exception 'A task survived';
   end if;
 
-  -- Rows by A and rows *about* A are gone.
-  if exists (
-    select 1 from public.recruiter_shortlist
-    where recruiter_id = '11111111-1111-1111-1111-111111111111'
-  ) then
-    raise exception 'A-owned shortlist rows survived';
-  end if;
-
+  -- Rows about A are gone, whoever owned them.
   if exists (
     select 1 from public.recruiter_shortlist
     where candidate_handle = 'phase8-a'
   ) then
     raise exception 'shortlist rows about A survived';
-  end if;
-
-  if exists (
-    select 1 from public.meetings
-    where recruiter_id = '11111111-1111-1111-1111-111111111111'
-  ) then
-    raise exception 'A-owned meetings survived';
   end if;
 
   if exists (
@@ -459,50 +444,51 @@ begin
   -- Nobody else was touched.
   if (select count(*) from public.profiles where id in (
     '22222222-2222-2222-2222-222222222222',
-    '33333333-3333-3333-3333-333333333333'
-  )) <> 2 then
-    raise exception 'B or C profile was deleted';
+    '33333333-3333-3333-3333-333333333333',
+    '44444444-4444-4444-4444-444444444444'
+  )) <> 3 then
+    raise exception 'B, C or D profile was deleted';
   end if;
 
-  if (select count(*) from public.projects where id in (
-    (select id from m8_ids where name = 'b_project'),
-    (select id from m8_ids where name = 'c_project')
-  )) <> 2 then
-    raise exception 'B or C project was deleted';
-  end if;
-
-  if not exists (
-    select 1 from public.skills
-    where id = (select id from m8_ids where name = 'b_skill')
-  ) then
-    raise exception 'B skill was deleted';
-  end if;
-
-  if not exists (
-    select 1 from public.tasks
-    where id = (select id from m8_ids where name = 'b_task')
-  ) then
-    raise exception 'B task was deleted';
-  end if;
-
-  -- The one unrelated shortlist row (B -> C) survives.
-  if (select count(*) from public.recruiter_shortlist) <> 1 then
-    raise exception 'expected exactly one unrelated shortlist row, found %',
+  -- The two shortlist rows about D and the meeting with D survive.
+  if (select count(*) from public.recruiter_shortlist) <> 2 then
+    raise exception 'expected exactly two unrelated shortlist rows, found %',
       (select count(*) from public.recruiter_shortlist);
   end if;
 
   if not exists (
     select 1 from public.recruiter_shortlist
     where recruiter_id = '22222222-2222-2222-2222-222222222222'
-      and candidate_handle = 'phase8-c'
+      and candidate_handle = 'phase8-d'
   ) then
-    raise exception 'the unrelated B -> C shortlist row was deleted';
+    raise exception 'the unrelated B -> D shortlist row was deleted';
+  end if;
+
+  if not exists (
+    select 1 from public.recruiter_shortlist
+    where recruiter_id = '33333333-3333-3333-3333-333333333333'
+      and candidate_handle = 'phase8-d'
+  ) then
+    raise exception 'the unrelated C -> D shortlist row was deleted';
+  end if;
+
+  if (select count(*) from public.meetings) <> 1 then
+    raise exception 'expected exactly one unrelated meeting, found %',
+      (select count(*) from public.meetings);
+  end if;
+
+  if not exists (
+    select 1 from public.meetings
+    where recruiter_id = '33333333-3333-3333-3333-333333333333'
+      and candidate_handle = 'phase8-d'
+  ) then
+    raise exception 'the unrelated C -> D meeting was deleted';
   end if;
 end
 $$;
 
 -- ---------------------------------------------------------------------------
--- 6. B deletes their own account; C is untouched
+-- 6. B deletes their own account; C and D are untouched
 -- ---------------------------------------------------------------------------
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', true);
@@ -531,32 +517,28 @@ begin
     raise exception 'B profile survived';
   end if;
 
+  -- B's shortlist rows are gone; C's unrelated row remains.
   if exists (
-    select 1 from public.projects
-    where id = (select id from m8_ids where name = 'b_project')
+    select 1 from public.recruiter_shortlist
+    where recruiter_id = '22222222-2222-2222-2222-222222222222'
   ) then
-    raise exception 'B project survived';
+    raise exception 'B-owned shortlist rows survived';
   end if;
 
-  if exists (
-    select 1 from public.skills
-    where id = (select id from m8_ids where name = 'b_skill')
+  if (select count(*) from public.recruiter_shortlist) <> 1 then
+    raise exception 'expected one C-owned shortlist row after B deleted, found %',
+      (select count(*) from public.recruiter_shortlist);
+  end if;
+
+  if not exists (
+    select 1 from public.recruiter_shortlist
+    where recruiter_id = '33333333-3333-3333-3333-333333333333'
+      and candidate_handle = 'phase8-d'
   ) then
-    raise exception 'B skill survived';
+    raise exception 'C -> D shortlist row was deleted with B';
   end if;
 
-  if exists (
-    select 1 from public.tasks
-    where id = (select id from m8_ids where name = 'b_task')
-  ) then
-    raise exception 'B task survived';
-  end if;
-
-  if exists (select 1 from public.recruiter_shortlist) then
-    raise exception 'shortlist rows survived B';
-  end if;
-
-  -- C is still intact, including the profile and its project.
+  -- C and D are still intact, including C's meeting with D.
   if not exists (
     select 1 from public.profiles
     where id = '33333333-3333-3333-3333-333333333333'
@@ -566,17 +548,29 @@ begin
   end if;
 
   if not exists (
-    select 1 from public.projects
-    where id = (select id from m8_ids where name = 'c_project')
+    select 1 from public.profiles
+    where id = '44444444-4444-4444-4444-444444444444'
+      and handle = 'phase8-d'
   ) then
-    raise exception 'C project was deleted';
+    raise exception 'D profile was deleted';
+  end if;
+
+  if not exists (
+    select 1 from public.meetings
+    where recruiter_id = '33333333-3333-3333-3333-333333333333'
+      and candidate_handle = 'phase8-d'
+  ) then
+    raise exception 'C -> D meeting was deleted with B';
   end if;
 
   if not exists (
     select 1 from auth.users
     where id = '33333333-3333-3333-3333-333333333333'
+  ) or not exists (
+    select 1 from auth.users
+    where id = '44444444-4444-4444-4444-444444444444'
   ) then
-    raise exception 'C auth row was deleted';
+    raise exception 'C or D auth row was deleted';
   end if;
 end
 $$;
@@ -597,6 +591,10 @@ begin
     select 1 from public.profiles where handle in ('phase8-a', 'phase8-b')
   ) then
     raise exception 'a deleted handle is still attached to a profile';
+  end if;
+
+  if (select count(*) from public.profiles where handle in ('phase8-c', 'phase8-d')) <> 2 then
+    raise exception 'a surviving fixture handle disappeared';
   end if;
 end
 $$;

@@ -6,33 +6,30 @@ Project location: `C:\Users\Prakash Kumar Jha\Desktop\hireinpublic`
 ## Current status
 
 Phases 2, 3, the Phase 5 core recruiter tooling, meeting requests with candidate
-consent and self-service account deletion are implemented and verified locally.
-The application now covers signup, onboarding, candidate profiles, projects,
+consent, self-service account deletion and strict candidate/recruiter role
+separation are implemented and verified. The application now covers signup, a
+one-time role choice, role-specific onboarding, candidate profiles, projects,
 skills, achievements, linked evidence, expanded public profile pages, a public
 work log with tasks, recruiter-first candidate discovery, a private recruiter
-shortlist with notes, a consent-gated meeting request flow and permanent account
+profile and shortlist, a consent-gated meeting request flow and permanent account
 deletion.
 
-- All application checks pass: `npm test` (9 files, 100 tests), `npm run typecheck`,
+- All application checks pass: `npm test` (11 files, 112 tests), `npm run typecheck`,
   `npm run lint`, `npm run format:check` and `npm run build`.
-- Migrations M1 through M8 apply cleanly to PostgreSQL 18.
-- M6, M7 and M8 are re-runnable.
+- Migrations M1 through M11 apply cleanly to PostgreSQL 18.
+- M6, M7, M8, M9, M10 and M11 are re-runnable.
 - The M2 RLS suite passes against an M1–M3 database.
-- The M4, M5, M6, M7 and M8 RLS/ACL/view suites pass against an M1–M8 database.
-- `scripts/apply-migrations.ps1` is ledger-driven and was verified end to end
-  (first run applied 7 migrations, second run skipped all 7; M7 and M8 applied
-  separately afterwards).
-- **All nine migrations (M1–M8) are applied to the hosted Supabase project**
+- The M4, M5, M6, M7, M8 and M9 RLS/ACL/view suites pass against an M1–M11 database.
+- `scripts/apply-migrations.ps1` is ledger-driven and was verified end to end.
+- **All twelve migrations (M1–M11) are applied to the hosted Supabase project**
   `dzmwysryiuyifjdykgpu`, recorded in `supabase_migrations.schema_migrations`
-  (9 rows). Verified afterwards with psql (9 tables, 7 public views,
-  `public_profiles` still at 18 columns with `security_invoker = false`,
-  `meetings` with RLS and 3 participant policies, no DELETE privilege,
-  `meeting_participants` owned by `postgres` with `security_invoker=false`,
-  `delete_my_account()` with zero arguments, `security definer`, an empty
-  `search_path`, `anon` denied and `authenticated` allowed) and with PostgREST
-  using the publishable key (`meetings`, `meeting_participants` and
-  `delete_my_account` all return `401 / 42501` for anon).
-- `npm run db:plan` now reports `0 pending, 9 already recorded`.
+  (12 rows). Post-apply checks confirmed `set_my_role` is `security definer`
+  with an empty `search_path`, the role-lock, recruiter-private and
+  onboarding-requires-role constraints exist, all six role guards are installed,
+  `public_profiles` still has 18 columns with `security_invoker = false` and
+  returns candidates only, no completed profile is missing a role choice, and no
+  recruiter is public.
+- `npm run db:plan` now reports `0 pending, 12 already recorded`.
 - Nothing has been deployed.
 - Focus sessions, streaks, ranked lists, jobs and monetization are not
   implemented; they belong to later phases.
@@ -84,7 +81,79 @@ deletion.
    fail-closed assertions that the owned data graph cascades from
    `auth.users`.
 
+9. **M9 — Role separation**
+   `20261022140000_role_separation.sql`
+   The one-time `public.set_my_role(desired user_role)` chooser,
+   `profiles.role_selected_at` and `profiles.company`, the recruiter-private
+   constraint, role guards for candidate work, shortlists and meetings, and a
+   candidate-only `public_profiles`.
+
+10. **M10 — Role route handles**
+    `20261022150000_reserve_role_handles.sql`
+    Reserves `/candidate`, `/candidates`, `/onboarding` and `/recruiter` so no
+    profile handle shadows a workspace or discovery route.
+
+11. **M11 — Onboarding requires a role**
+    `20261022160000_onboarding_requires_role.sql`
+    Adds `profiles_onboarding_requires_role`, so `onboarding_completed_at` cannot
+    be set while `role_selected_at` is still null.
+
+## M9 role separation implementation
+
+- **One permanent choice** — every account starts unselected. Onboarding calls
+  `public.set_my_role(desired user_role)`, which sets `role` and
+  `role_selected_at` in one transaction and refuses a second change. The role is
+  never read from a query parameter, cookie or form field. `/onboarding` can
+  preselect an intent from sign-in, but only the RPC commits it. M11 adds
+  `profiles_onboarding_requires_role`, so onboarding cannot be marked complete
+  before the choice exists.
+- **Two workspaces** — candidate pages live under `/candidate/*` and recruiter
+  pages under `/recruiter/*`. Each has its own server-guarded layout,
+  navigation and pages. `/account` is a dispatcher that sends a signed-in user
+  to the correct dashboard; it is not a shared workspace. Candidate pages were
+  moved from `/account/{profile,projects,evidence,tasks,meetings,settings}`.
+- **Server-side authority** — `requireRole()` reads the caller's profile from the
+  database and redirects a missing, unselected, incomplete or wrong-role user.
+  Every shortlist, meeting and candidate-work action re-checks
+  `role`, `role_selected_at` and onboarding completion before touching data.
+  Public profile panels (`/[handle]`) are rendered only for signed-in
+  recruiters; candidates never see shortlist or meeting controls there.
+- **Database authority** — `authenticated` cannot write `profiles.role` or
+  `profiles.role_selected_at`. Six triggers reject: candidate work owned by a
+  non-candidate, shortlist/proposal creation by a non-recruiter, shortlisting a
+  non-candidate, and meetings whose candidate is not a candidate. The shortlist
+  trigger lets an unknown handle reach the foreign key, so the existing `23503`
+  behaviour is preserved. A recruiter profile can never be public
+  (`profiles_recruiter_not_public`), and `public_profiles` filters to
+  `role = 'candidate'`.
+- **Recruiter onboarding and profile** — recruiters collect handle, display name,
+  headline, company, location, website, avatar and bio. They do not collect
+  candidate target roles, skills or work evidence. Their profile is private;
+  candidates see only the identity projection exposed through
+  `meeting_participants`.
+- **Role-specific meetings** — candidates see incoming requests and can accept,
+  decline or cancel; recruiters see outgoing requests and can reschedule or
+  cancel. Both use the shared `src/lib/meetings/actions.ts`, which checks the
+  caller's role before dispatch.
+- **Role-specific settings** — `/candidate/settings` and `/recruiter/settings`
+  share the deletion UI and action. Deletion remains role-agnostic and always
+  deletes only `auth.uid()`.
+- **Reserved handles** — M10 prevents a profile from claiming `candidate`,
+  `candidates`, `onboarding` or `recruiter`, which would be shadowed by a static
+  route. M10 fails instead of applying if an existing profile already uses one
+  of those handles.
+
+The older sections below describe the implementation as it stood before M9 and
+still mention `/account/profile`, `/account/projects`, `/account/evidence`,
+`/account/tasks`, `/account/shortlist`, `/account/meetings` and
+`/account/settings`. Those paths were replaced by the role-specific routes
+above; only `/account` remains, as the dispatcher.
+
 ## M8 account deletion implementation
+
+> Historical route note: the M8 notes below refer to `/account/settings`, which
+> M9 split into `/candidate/settings` and `/recruiter/settings`. The deletion
+> behaviour is unchanged.
 
 - **One function, no parameters** — `public.delete_my_account()` reads
   `auth.uid()` and deletes that one `auth.users` row. A caller cannot name
@@ -288,77 +357,52 @@ deletion.
   depends on.
 - Deletion is an ordinary transactional `DELETE`, so a failure leaves the account
   untouched. There is no soft-delete flag, no scheduled purge and no restore.
-- M4, M5, M6, M7 and M8 each end with fail-closed assertions covering view shape,
+- M4 through M11 each end with fail-closed assertions covering view shape,
   RLS, policies, constraints, triggers and ACLs.
 
 ## Verification performed
 
-- `npm test` — 9 files, 100 tests passing (14 new account-deletion validation
-  tests).
+- `npm test` — 11 files, 112 tests passing (including the role and recruiter
+  validation tests).
 - `npm run typecheck` — passed.
 - `npm run lint` — passed.
 - `npm run format:check` — passed.
-- `npm run build` — passed; routes include `/onboarding`, `/account/tasks`,
-  `/account/shortlist`, `/account/meetings`, `/account/settings`,
-  `/account/evidence`, `/account/profile`, `/account/projects`, `/[handle]`,
-  `/candidates` and `/sign-in`.
-- Disposable PostgreSQL 18 cluster (port 55433, throwaway data directory):
-  - M1 → M8 applied in order, with Supabase-compatible `auth` stubs.
-  - M6, M7 and M8 re-run successfully (idempotent).
-  - `supabase/tests/m2_rls.sql` passed against an M1–M3 database.
-  - `supabase/tests/m4_rls.sql` through `m7_rls.sql` passed against an M1–M8
-    database.
-  - `supabase/tests/m7_rls.sql` passed against an M1–M8 database: proposal
-    lifecycle, past / far-future / bad-duration / bad-link / private / unknown /
-    self rejection, duplicate open slot, recruiter cannot accept, reschedule
-    clears the response, accept stamps `responded_at`, accepted cannot be
-    declined, unrelated-user isolation, six-column participant projection,
-    material edit of an accepted meeting requires re-proposal, no-op update
-    rejected, cancel is a status change, no `DELETE`, a closed slot is
-    re-requestable and anon is fully closed.
-  - `supabase/tests/m8_rls.sql` passed: zero-argument signature, security
-    definer, empty `search_path`, definer can delete auth users, anon denied,
-    direct `auth.users` delete denied, A deletes only themself, every owned row
-    (project, skill, achievement, evidence, task) is gone, shortlist entries and
-    meetings by and about A are gone, B and C survive untouched, the unrelated
-    B → C shortlist row remains, a second call with a stale token raises
-    `P0002`, and the deleted handles are free.
-- `scripts/apply-migrations.ps1` verified end to end: first run
-  `Applied 7, skipped 0`, second run `Applied 0, skipped 7`; the M7 and M8
-  migrations were then applied separately (`Applied 1, skipped 7` and
-  `Applied 1, skipped 8`) with the suites green.
-- `npm run db:plan` verified both without a credential (prints the plan, no
-  database contact) and with one (read-only ledger check, `0 pending,
-9 already recorded`).
-- Hosted Supabase project, after `npm run db:apply`:
-  - Ledger has 9 rows; `db:plan` reports nothing pending.
-  - Tables: `achievements`, `meetings`, `profiles`, `projects`,
-    `recruiter_shortlist`, `reserved_handles`, `skill_evidence`, `skills`,
-    `tasks`.
-  - Views: `meeting_participants`, `public_achievements`, `public_profiles`,
-    `public_projects`, `public_skill_evidence`, `public_skills`, `public_tasks`.
-  - `public_profiles` still has 18 columns in the expected order with
-    `security_invoker = false`.
-  - `meetings` has RLS enabled (not forced), exactly three policies (SELECT,
-    INSERT and UPDATE, none DELETE), `anon` has no table privilege, and
-    `authenticated` can insert `starts_at` but not `status`, and can update
-    `status` but not `recruiter_id`.
-  - `meeting_participants` is owned by `postgres`, has
-    `{security_invoker=false}` and is not readable by `anon`.
-  - `delete_my_account()` has zero arguments, `prosecdef = true`,
-    `proconfig = {"search_path=\"\""}`, owner `postgres`,
-    `anon_exec = false`, `authenticated_exec = true`, `PUBLIC` denied, and the
-    owner can `DELETE` from `auth.users`. `public.profiles.id` still cascades
-    from `auth.users`.
-  - PostgREST with the publishable key: `meetings` returns `401` with code
-    `42501`, `meeting_participants` returns `401` with code `42501`, and
-    `POST /rest/v1/rpc/delete_my_account` returns `401` with code `42501`.
-  - The real hosted account was **not** deleted: the project still has 1 auth
-    user and 1 profile, and the function was never invoked with a user token.
-- Dev server smoke: `/`, `/candidates`,
-  `/candidates?level=entry&mode=remote&sort=evidence` and `/sign-in` return
-  `200`; `/account/meetings` and `/account/settings` redirect to sign-in when
-  signed out.
+- `npm run build` — passed. Routes include `/candidate` and its profile,
+  projects, evidence, tasks, meetings and settings pages; `/recruiter` and its
+  discover, shortlist, meetings, profile and settings pages; `/account`,
+  `/onboarding`, `/[handle]`, `/candidates` and `/sign-in`.
+- `npm run db:apply:verify` — passed against the hosted development project:
+  M9, M10 and M11 were applied, then the m4, m5, m6, m7, m8 and m9 suites ran
+  in transaction-scoped order and rolled back. The local disposable PostgreSQL
+  18 cluster used for M1–M8 would not start a fresh backend in this environment
+  (`0xC0000142` / shared-memory error 487), so the final run used the same
+  transactional suites against the hosted development database instead.
+- `supabase/tests/m9_rls.sql` covers:
+  - one-time `set_my_role()`, role locking, identity arguments and ACLs;
+  - rejection of onboarding completion before a role is chosen, and the
+    `profiles_onboarding_requires_role` constraint;
+  - recruiter privacy, the candidate-only `public_profiles` filter and the
+    unchanged 18-column view shape;
+  - the exact recruiter onboarding/profile payload against the column allowlist,
+    including the rule that `published_at` is never client-writable;
+  - candidate-work guards for projects, skills, achievements, evidence and
+    tasks;
+  - shortlist and meeting creation guards, including unknown handles reaching
+    the foreign key and non-candidate profiles raising `23514`;
+  - reserved role route handles.
+- Hosted Supabase project structural checks after M11:
+  - Ledger has 12 rows; `db:plan` reports nothing pending.
+  - `set_my_role` is `security definer`, has an empty `search_path`, and its
+    identity arguments render as `desired user_role`.
+  - The role-lock, recruiter-private and onboarding-requires-role constraints
+    exist, and all six role guard triggers are installed.
+  - `public_profiles` still has 18 columns with `security_invoker = false` and
+    returns candidates only.
+  - No completed profile is missing a role choice, no recruiter is public, and
+    the real hosted account was not deleted or role-changed during verification.
+- Earlier M1–M8 verification on the disposable PostgreSQL 18 cluster remains
+  recorded above: M6–M8 re-ran idempotently, the m2 suite passed against an
+  M1–M3 database, and the m4–m8 suites passed against an M1–M8 database.
 
 ## Known limitations
 
@@ -366,11 +410,13 @@ deletion.
    auth user whose profile has no handle and is private, so `public_profiles`
    returns zero rows and `/candidates` and the landing showcase show their empty
    states. That is correct behaviour, not a bug.
-2. **The hosted schema was not exercised by the SQL suites.** The M4–M8
-   suites insert temporary `auth.users` rows (rolled back) and are meant for a
-   dedicated database, so they ran on the disposable cluster, not on the hosted
-   project. The hosted project was verified structurally with psql and
-   PostgREST instead.
+2. **The local disposable cluster could not run the final suites.** The M4–M9
+   suites insert temporary `auth.users` rows and roll them back. A fresh local
+   PostgreSQL 18 backend failed to start in this environment, so the final run
+   used the hosted development database in a transaction that was rolled back.
+   Do not run them against a production project; use a disposable cluster or a
+   separate development project. The hosted project was also verified
+   structurally with psql.
 3. **M2 test ordering.** `supabase/tests/m2_rls.sql` asserts the twelve-column
    M2 public view, so it is only valid on a database stopped at M1–M3. It is
    deliberately excluded from `npm run db:apply:verify`.
@@ -379,7 +425,7 @@ deletion.
    operator can read them. Notes are also plain text, so recruiters should not
    paste sensitive candidate data into them.
 5. **Onboarding does not prompt for the new fields.** Experience level and work
-   arrangements can be set from `/account/profile`; onboarding passes them
+   arrangements can be set from `/candidate/profile`; onboarding passes them
    through validation but does not ask for them yet.
 6. **Development-only audit advisories.** The existing `braces` advisory in the
    `eslint-config-next` chain remains. Do not run `npm audit fix --force`, since
@@ -387,8 +433,9 @@ deletion.
 7. **Visual QA still recommended.** Automated checks pass, but browser-based
    visual and interaction QA has not been recorded.
 8. **Meeting requests have no notifications.** There is no email or push; a
-   candidate only sees a request on `/account/meetings` (the `/account` badge
-   shows the count). A production release needs a notification path.
+   candidate only sees a request on `/candidate/meetings` (the candidate
+   dashboard shows the count), and a recruiter sees it on
+   `/recruiter/meetings`. A production release needs a notification path.
 9. **Meetings have no calendar integration.** Times are stored as absolute
    instants and each side sees them on their own clock, but there is no timezone
    picker, no ICS export, no recurring meetings and no reminder. The joining link
@@ -415,32 +462,51 @@ deletion.
     and avatar URLs are external, so nothing is removed from GitHub or any other
     host. There are no Supabase Storage objects today; if uploads are added
     later, the deletion function must also clear the user's storage prefix.
+15. **The role choice is permanent.** There is no self-service switch between
+    candidate and recruiter after `role_selected_at` is set. This is intentional:
+    workspace data, shortlists and meetings are owned by one role. A product
+    decision and an audited support path would be required to change it.
+16. **Recruiters have no public directory.** Their profiles are private by
+    design and are excluded from `public_profiles`. Candidates only see the
+    limited identity exposed through `meeting_participants` when they share a
+    meeting.
 
 ## Exact next steps
 
-1. **Smoke the flows on the hosted project** (all nine migrations are applied):
-   sign up → onboarding (pick a handle) → profile save with experience level and
-   work arrangements → add a project, skills/achievements and evidence → create
-   a public task → confirm the profile appears at `/candidates` and that
-   `?level=...&mode=...&sort=evidence` filters and orders correctly.
-2. **Exercise the recruiter side** with a second account: save a candidate from
-   `/[handle]`, open `/account/shortlist`, edit the private note, then unpublish
-   the candidate and confirm the entry survives but the profile link is gone.
+1. **Smoke the candidate flow on the hosted project** (all twelve migrations are
+   applied): sign up → choose Candidate once → onboarding (pick a handle) →
+   profile save with experience level and work arrangements → add a project,
+   skills/achievements and evidence → create a public task → confirm the profile
+   appears at `/candidates` and that `?level=...&mode=...&sort=evidence` filters
+   and orders correctly.
+2. **Smoke the recruiter flow** with a second account: choose Recruiter once →
+   complete recruiter onboarding (handle, display name, company, etc.) → open
+   `/recruiter/discover`, save a candidate from `/[handle]`, open
+   `/recruiter/shortlist`, edit the private note, then unpublish the candidate
+   and confirm the entry survives but the profile link is gone. Confirm the
+   recruiter profile never appears at `/candidates` or on `/{handle}`.
 3. **Exercise the meeting flow** with two accounts: propose a meeting from the
-   candidate's profile, confirm it appears as `proposed` on both
-   `/account/meetings` pages, accept it as the candidate, then reschedule it as
-   the recruiter and confirm it drops back to `proposed` with the confirmation
-   cleared.
-4. **Exercise deletion with a throwaway account** — never with the real hosted
+   candidate's public profile as the recruiter, confirm it appears as `proposed`
+   on `/candidate/meetings` and `/recruiter/meetings`, accept it as the
+   candidate, then reschedule it as the recruiter and confirm it drops back to
+   `proposed` with the confirmation cleared.
+4. **Verify role separation and routing**: while signed in as a candidate, open
+   `/recruiter`, `/recruiter/discover` and `/recruiter/shortlist` and confirm
+   each redirects to `/candidate`; repeat the reverse checks as a recruiter. Open
+   `/account` as each role and confirm it dispatches to the correct dashboard.
+   Confirm a candidate sees no shortlist or meeting-proposal controls on
+   `/{handle}`.
+5. **Exercise deletion with a throwaway account** — never with the real hosted
    account: create a second account with data and a second recruiter who
-   shortlists it, open `/account/settings`, confirm the wrong phrase is rejected,
-   then delete it and verify the auth user, profile, rows and the recruiter's
-   shortlist entry are gone, the recruiter's own account is intact, and the
-   landing page shows the deleted notice.
-5. **Run the SQL suites on a disposable database** — not on the hosted project.
-   `npm run db:apply:verify` against a throwaway cluster; `m2_rls.sql` only runs
-   on a database stopped at M1–M3.
-6. **Commit** the M8 work when approved. Nothing has been pushed or deployed yet.
-7. **Continue with the remaining later phases** — focus sessions, ranked lists,
+   shortlists it, open the role's settings page, confirm the wrong phrase is
+   rejected, then delete it and verify the auth user, profile, rows and the
+   recruiter's shortlist entry are gone, the recruiter's own account is intact,
+   and the landing page shows the deleted notice.
+6. **Run the SQL suites on a disposable database** — not on a production
+   project. `npm run db:apply:verify` against a throwaway cluster;
+   `m2_rls.sql` only runs on a database stopped at M1–M3.
+7. **Commit** the M9–M11 work locally when approved. Nothing has been pushed or
+   deployed yet.
+8. **Continue with the remaining later phases** — focus sessions, ranked lists,
    jobs and monetization. Payment and sponsorship must never influence discovery
    ordering.

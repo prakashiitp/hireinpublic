@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 
-import { submitMeetingAction, type MeetingFormState } from "@/app/account/meetings/actions";
+import { submitMeetingAction, type MeetingFormState } from "@/lib/meetings/actions";
 import { MeetingTimeField } from "@/components/meetings/meeting-time-field";
 import { formatMeetingDuration } from "@/lib/meetings/format";
 import type { MeetingStatus } from "@/lib/supabase/database.types";

@@ -123,10 +123,21 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
     data: { user },
   } = await supabase.auth.getUser();
 
-  const shortlistEntry = user ? await getShortlistEntry(handle) : null;
   const ownProfile = user ? await getOwnProfile() : null;
-  const activeMeeting = user ? await getActiveMeetingWithHandle(handle) : null;
   const isOwnProfile = ownProfile?.handle === handle;
+  // Recruiter tools are for signed-out visitors (who see a sign-in prompt) and
+  // signed-in recruiters. A signed-in candidate must never see shortlist or
+  // meeting controls, even on another candidate's page.
+  const canRecruit =
+    !user ||
+    Boolean(
+      ownProfile?.role === "recruiter" &&
+      ownProfile.role_selected_at &&
+      ownProfile.onboarding_completed_at &&
+      !isOwnProfile,
+    );
+  const shortlistEntry = canRecruit ? await getShortlistEntry(handle) : null;
+  const activeMeeting = canRecruit ? await getActiveMeetingWithHandle(handle) : null;
   const displayName = profile.display_name ?? `@${handle}`;
   const evidenceBySkill = groupEvidenceBySkill(evidence);
 
@@ -136,20 +147,24 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
         <div className="max-w-4xl">
           <ProfileHeader profile={profile} />
 
-          <ShortlistPanel
-            handle={handle}
-            displayName={profile.display_name ?? `@${handle}`}
-            signedIn={Boolean(user)}
-            entry={shortlistEntry}
-          />
+          {canRecruit ? (
+            <>
+              <ShortlistPanel
+                handle={handle}
+                displayName={profile.display_name ?? `@${handle}`}
+                signedIn={Boolean(user)}
+                entry={shortlistEntry}
+              />
 
-          <MeetingPanel
-            handle={handle}
-            displayName={displayName}
-            signedIn={Boolean(user)}
-            isOwnProfile={isOwnProfile}
-            active={activeMeeting}
-          />
+              <MeetingPanel
+                handle={handle}
+                displayName={displayName}
+                signedIn={Boolean(user)}
+                isOwnProfile={isOwnProfile}
+                active={activeMeeting}
+              />
+            </>
+          ) : null}
 
           {profile.bio ? (
             <div className="mt-10 border-t border-line pt-8">
