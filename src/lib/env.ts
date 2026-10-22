@@ -21,5 +21,5 @@ export const env = {
     "NEXT_PUBLIC_SUPABASE_ANON_KEY",
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
   ),
-  siteUrl: process.env.NEXT_PUBLIC_SITE_URL || "https://hireinpublic-xmta.vercel.app",
+  siteUrl: process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000/",
 } as const;
