@@ -8,7 +8,7 @@ export const navigation = [
 
 export const navigationCta = {
   label: "Create your profile",
-  href: "/sign-in",
+  href: "/sign-up",
 } as const;
 
 export const hero = {
@@ -20,8 +20,8 @@ export const hero = {
   subhead:
     "HireInPublic is where students and freshers build a public record of their actual work — projects, tasks, skills and achievements — so recruiters can discover and evaluate them on evidence, not just resumes.",
   primaryCta: {
-    label: "Continue with GitHub",
-    href: "/sign-in",
+    label: "Create your profile",
+    href: "/sign-up",
   },
   secondaryCta: {
     label: "Browse candidates",
@@ -143,7 +143,7 @@ export const candidates = {
   },
   cta: {
     label: "Start your public profile",
-    href: "/sign-in",
+    href: "/sign-up",
   },
 } as const;
 
@@ -288,7 +288,7 @@ export const finalCta = {
     "Stop letting a one-page resume speak for years of work. Build a public record that makes your skills impossible to ignore.",
   candidateCta: {
     label: "Create your public profile",
-    href: "/sign-in",
+    href: "/sign-up",
   },
   recruiterCta: {
     label: "Browse candidates",

@@ -66,7 +66,7 @@ export const viewport: Viewport = {
  */
 const themeInitScript = `(function(){try{var k="hireinpublic-theme";var s=window.localStorage.getItem(k);var t=s==="light"||s==="dark"?s:window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme="dark";}})();`;
 
-export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <html lang="en" data-theme="dark" suppressHydrationWarning>
       <body

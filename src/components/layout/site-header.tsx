@@ -1,56 +1,36 @@
-import Link from "next/link";
+import { AppHeader, type HeaderViewer } from "@/components/layout/app-header";
+import { getSessionProfile } from "@/lib/auth/authorization";
 
-import { MobileNav } from "@/components/layout/mobile-nav";
-import { ThemeToggle } from "@/components/layout/theme-toggle";
-import { ButtonLink } from "@/components/ui/button-link";
-import { navigation, navigationCta } from "@/content/landing";
+function metadataText(value: unknown): string | null {
+  return typeof value === "string" && value.trim() ? value.trim() : null;
+}
 
-export function SiteHeader() {
-  return (
-    <header className="sticky top-0 z-40 border-b border-line bg-canvas">
-      <div className="shell flex h-16 items-center justify-between gap-6 sm:h-20">
-        <Link
-          href="/#main-content"
-          className="group inline-flex items-center gap-2.5 text-[15px] font-semibold tracking-[-0.02em] text-ink"
-        >
-          <span
-            aria-hidden="true"
-            className="grid size-6 place-items-center border border-accent/50 bg-accent/10 transition-colors group-hover:border-accent"
-          >
-            <span className="size-2 bg-accent" />
-          </span>
-          HireInPublic
-        </Link>
+export async function SiteHeader() {
+  const { user, profile } = await getSessionProfile();
 
-        <nav aria-label="Primary" className="hidden items-center gap-7 lg:flex">
-          {navigation.map((item) => (
-            <a
-              key={item.href}
-              href={item.href}
-              className="text-[13px] font-medium text-muted transition-colors hover:text-ink"
-            >
-              {item.label}
-            </a>
-          ))}
-        </nav>
+  let viewer: HeaderViewer = null;
 
-        <div className="flex items-center gap-2 sm:gap-3">
-          <div className="hidden lg:block">
-            <ButtonLink
-              href={navigationCta.href}
-              variant="secondary"
-              showArrow
-              className="px-4 py-2.5 text-[13px]"
-            >
-              {navigationCta.label}
-            </ButtonLink>
-          </div>
+  if (user) {
+    const metadata = user.user_metadata ?? {};
+    const emailName = user.email?.split("@")[0] ?? null;
+    const metadataAvatar = metadataText(metadata.avatar_url);
 
-          <ThemeToggle />
+    viewer = {
+      displayName:
+        profile?.display_name ??
+        metadataText(metadata.full_name) ??
+        metadataText(metadata.name) ??
+        metadataText(metadata.user_name) ??
+        emailName,
+      email: user.email ?? null,
+      avatarUrl:
+        profile?.avatar_url ?? (metadataAvatar?.startsWith("https://") ? metadataAvatar : null),
+      handle: profile?.handle ?? null,
+      role: profile?.role ?? null,
+      roleReady: Boolean(profile?.role_selected_at && profile?.onboarding_completed_at),
+      isPublic: Boolean(profile?.is_public),
+    };
+  }
 
-          <MobileNav links={navigation} cta={navigationCta} />
-        </div>
-      </div>
-    </header>
-  );
+  return <AppHeader viewer={viewer} />;
 }

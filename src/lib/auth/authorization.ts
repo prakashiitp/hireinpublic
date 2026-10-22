@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 
+import { hasEmailIdentity } from "@/lib/auth/providers";
 import { getOwnProfile, type OwnProfile } from "@/lib/profile/queries";
 import { dashboardPath } from "@/lib/roles";
 import { createClient } from "@/lib/supabase/server";
@@ -17,6 +18,7 @@ export type ActionActor = {
   profile: OwnProfile;
   userId: string;
   email: string | null;
+  hasEmailIdentity: boolean;
 };
 
 /**
@@ -88,6 +90,7 @@ export async function getActionActor(): Promise<ActionActor | null> {
     profile,
     userId: user.id,
     email: user.email ?? null,
+    hasEmailIdentity: hasEmailIdentity(user.app_metadata),
   };
 }
 

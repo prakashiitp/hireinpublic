@@ -6,11 +6,14 @@ An evidence-backed professional record for early-career candidates and recruiter
 
 ## What is implemented
 
-- Public marketing landing page
-- GitHub OAuth signup, a permanent candidate/recruiter account choice, and
-  role-specific onboarding
+- Public marketing landing page with one role-aware application shell
+- Email/password sign-up and sign-in for every account, with optional GitHub
+  OAuth for candidates
+- A permanent candidate/recruiter account choice and role-specific onboarding
 - Separate `/candidate/*` and `/recruiter/*` workspaces, guarded on the server
 - Candidate profile with target roles, interests, avatar, headline, bio and links
+- Consent-based GitHub profile import: preview the public fields, then copy only
+  the checked values into the existing profile editor
 - Project records with repository, demo and video links
 - Skills and achievements with public/private visibility
 - Skill evidence linked to projects or achievements
@@ -36,20 +39,26 @@ onboarding. The choice is stored on the profile and locked; it cannot be changed
 by a query parameter, a form field or a direct column update. The role decides
 both the workspace and every permission check.
 
-| Route                                                    | Who can use it                           | Purpose                                                |
-| -------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------ |
-| `/onboarding`                                            | Signed-in users without a finished setup | Pick a role once, then complete that role's onboarding |
-| `/candidate`                                             | Candidates only                          | Candidate dashboard                                    |
-| `/candidate/profile`, `/projects`, `/evidence`, `/tasks` | Candidates only                          | Manage the public work record                          |
-| `/candidate/meetings`                                    | Candidates only                          | Answer incoming meeting requests                       |
-| `/candidate/settings`                                    | Candidates only                          | Account and deletion settings                          |
-| `/recruiter`                                             | Recruiters only                          | Recruiter dashboard                                    |
-| `/recruiter/discover`                                    | Recruiters only                          | Search candidates                                      |
-| `/recruiter/shortlist`                                   | Recruiters only                          | Private shortlist and notes                            |
-| `/recruiter/meetings`                                    | Recruiters only                          | Manage outgoing meeting requests                       |
-| `/recruiter/profile`, `/settings`                        | Recruiters only                          | Private recruiter profile and account settings         |
-| `/account`                                               | Any signed-in user                       | Dispatches to the role's dashboard                     |
-| `/candidates`, `/{handle}`                               | Public                                   | Public discovery and candidate profiles                |
+Email/password is the primary sign-in for every account. Recruiter accounts must
+have an email/password identity; GitHub is optional and a GitHub-only account
+can only choose the candidate workspace. Existing completed recruiter roles are
+not changed by this rule.
+
+| Route                                                    | Who can use it                           | Purpose                                                  |
+| -------------------------------------------------------- | ---------------------------------------- | -------------------------------------------------------- |
+| `/sign-in`, `/sign-up`                                   | Signed-out visitors                      | Email/password auth, with optional GitHub for candidates |
+| `/onboarding`                                            | Signed-in users without a finished setup | Pick a role once, then complete that role's onboarding   |
+| `/candidate`                                             | Candidates only                          | Candidate dashboard                                      |
+| `/candidate/profile`, `/projects`, `/evidence`, `/tasks` | Candidates only                          | Manage the public work record                            |
+| `/candidate/meetings`                                    | Candidates only                          | Answer incoming meeting requests                         |
+| `/candidate/settings`                                    | Candidates only                          | Account and deletion settings                            |
+| `/recruiter`                                             | Recruiters only                          | Recruiter dashboard                                      |
+| `/recruiter/discover`                                    | Recruiters only                          | Search candidates                                        |
+| `/recruiter/shortlist`                                   | Recruiters only                          | Private shortlist and notes                              |
+| `/recruiter/meetings`                                    | Recruiters only                          | Manage outgoing meeting requests                         |
+| `/recruiter/profile`, `/settings`                        | Recruiters only                          | Private recruiter profile and account settings           |
+| `/account`                                               | Any signed-in user                       | Dispatches to the role's dashboard                       |
+| `/candidates`, `/{handle}`                               | Public                                   | Public discovery and candidate profiles                  |
 
 The server reads the role from the database on every request. Workspace layouts,
 page actions and meeting/shortlist actions all re-check it, and the database
@@ -74,11 +83,20 @@ cp .env.example .env.local
 NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
+
+# Optional, server-only. Raises GitHub's API limit for profile previews.
+GITHUB_TOKEN=
 ```
 
 `.env.local` is gitignored. Never commit real project values. The optional
 `SUPABASE_SERVICE_ROLE_KEY` is server-only and must never use the
-`NEXT_PUBLIC_` prefix or be imported into client code.
+`NEXT_PUBLIC_` prefix or be imported into client code. `GITHUB_TOKEN` is also
+server-only and is never sent to the browser.
+
+In Supabase, enable the Email provider and add
+`${NEXT_PUBLIC_SITE_URL}/auth/callback` to the allowed redirect URLs. GitHub
+OAuth is optional; when enabled, use the same callback URL. Recruiter sign-up is
+email-only by design.
 
 Applying migrations additionally needs a Postgres connection string, read from
 `DATABASE_URL` in `.env.local` or the environment. It is used only by

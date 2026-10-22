@@ -6,8 +6,9 @@ import { OnboardingForm } from "@/app/onboarding/onboarding-form";
 import { RecruiterOnboardingForm } from "@/app/onboarding/recruiter-onboarding-form";
 import { RoleChoice } from "@/app/onboarding/role-choice";
 import { Eyebrow } from "@/components/ui/eyebrow";
+import { hasEmailIdentity } from "@/lib/auth/providers";
 import { getSessionProfile } from "@/lib/auth/authorization";
-import { dashboardPath, parseRole } from "@/lib/roles";
+import { dashboardPath, parseRole, USER_ROLES } from "@/lib/roles";
 
 export const metadata: Metadata = {
   title: "Finish setup — HireInPublic",
@@ -18,6 +19,8 @@ const errorMessages: Record<string, string> = {
   skip: "We could not skip onboarding. Please try again.",
   role: "We could not save your account type. Please try again.",
   "role-locked": "Your account type is already set and cannot be changed here.",
+  "recruiter-email":
+    "Hiring accounts must use email/password sign-in. This GitHub account can continue as a candidate, or you can sign out and create a hiring account with email.",
   profile: "Your profile row could not be loaded. Sign out and sign back in.",
 };
 
@@ -67,6 +70,8 @@ export default async function OnboardingPage({
 
   const error = first(parameters.error);
   const suggestedRole = profile.role_selected_at ? profile.role : parseRole(first(parameters.role));
+  const emailIdentity = hasEmailIdentity(user.app_metadata);
+  const availableRoles = emailIdentity ? USER_ROLES : (["candidate"] as const);
   const errorMessage = error ? (errorMessages[error] ?? errorMessages.role) : null;
 
   const heading =
@@ -109,7 +114,11 @@ export default async function OnboardingPage({
           ) : null}
 
           {profile.role_selected_at === null ? (
-            <RoleChoice suggested={suggestedRole} />
+            <RoleChoice
+              suggested={suggestedRole}
+              availableRoles={availableRoles}
+              emailIdentity={emailIdentity}
+            />
           ) : profile.role === "recruiter" ? (
             <RecruiterOnboardingForm profile={profile} />
           ) : (

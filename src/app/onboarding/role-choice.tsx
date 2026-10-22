@@ -1,4 +1,5 @@
-import { Check } from "lucide-react";
+import Link from "next/link";
+import { Check, Lock } from "lucide-react";
 
 import { chooseRole } from "@/app/onboarding/actions";
 import { roleDescriptions, roleLabels, USER_ROLES } from "@/lib/roles";
@@ -17,7 +18,15 @@ const roleHighlights: Record<UserRole, readonly string[]> = {
   ],
 };
 
-export function RoleChoice({ suggested }: { suggested: UserRole | null }) {
+export function RoleChoice({
+  suggested,
+  availableRoles = USER_ROLES,
+  emailIdentity,
+}: {
+  suggested: UserRole | null;
+  availableRoles?: readonly UserRole[];
+  emailIdentity: boolean;
+}) {
   return (
     <div className="mt-10 space-y-6">
       <p className="border border-line bg-surface px-4 py-3 text-sm leading-6 text-muted">
@@ -25,8 +34,25 @@ export function RoleChoice({ suggested }: { suggested: UserRole | null }) {
         so choose carefully.
       </p>
 
+      {!emailIdentity ? (
+        <div className="flex gap-3 border border-accent/40 bg-accent/10 px-4 py-3 text-sm leading-6 text-ink">
+          <Lock aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-accent" />
+          <p>
+            Hiring accounts must use email/password sign-in. This GitHub account can continue as a
+            candidate. To hire, sign out and{" "}
+            <Link
+              href="/sign-up?role=recruiter"
+              className="underline underline-offset-4 hover:text-accent"
+            >
+              create a recruiter account with email
+            </Link>
+            .
+          </p>
+        </div>
+      ) : null}
+
       <div className="grid gap-5 sm:grid-cols-2">
-        {USER_ROLES.map((role) => (
+        {USER_ROLES.filter((role) => availableRoles.includes(role)).map((role) => (
           <form
             key={role}
             action={chooseRole}

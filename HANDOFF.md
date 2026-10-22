@@ -7,14 +7,14 @@ Project location: `C:\Users\Prakash Kumar Jha\Desktop\hireinpublic`
 
 Phases 2, 3, the Phase 5 core recruiter tooling, meeting requests with candidate
 consent, self-service account deletion and strict candidate/recruiter role
-separation are implemented and verified. The application now covers signup, a
-one-time role choice, role-specific onboarding, candidate profiles, projects,
-skills, achievements, linked evidence, expanded public profile pages, a public
-work log with tasks, recruiter-first candidate discovery, a private recruiter
-profile and shortlist, a consent-gated meeting request flow and permanent account
-deletion.
+separation are implemented and verified. The application now covers email/password
+and optional GitHub signup, a one-time role choice, role-specific onboarding,
+LinkedIn-inspired candidate and recruiter profiles, projects, skills,
+achievements, linked evidence, expanded public profile pages, a public work log
+with tasks, recruiter-first candidate discovery, a private recruiter profile and
+shortlist, a consent-gated meeting request flow and permanent account deletion.
 
-- All application checks pass: `npm test` (11 files, 112 tests), `npm run typecheck`,
+- All application checks pass: `npm test` (16 files, 144 tests), `npm run typecheck`,
   `npm run lint`, `npm run format:check` and `npm run build`.
 - Migrations M1 through M11 apply cleanly to PostgreSQL 18.
 - M6, M7, M8, M9, M10 and M11 are re-runnable.
@@ -33,6 +33,37 @@ deletion.
 - Nothing has been deployed.
 - Focus sessions, streaks, ranked lists, jobs and monetization are not
   implemented; they belong to later phases.
+
+## Latest auth and profile UX update
+
+- **Email authentication** — `/sign-in` and `/sign-up` support email/password
+  accounts. `/auth/callback` exchanges both OAuth `code` and email `token_hash`
+  links, and all redirect targets are same-origin validated. Email confirmation
+  is enabled on the hosted project, so successful signup shows a neutral
+  "check your inbox" state rather than revealing whether an address exists.
+- **Recruiter identity rule** — recruiters can sign in with email; GitHub remains
+  optional and is never required. A GitHub-only account can only choose the
+  candidate role. The UI limits the role cards, and `chooseRole()` re-checks the
+  provider identities server-side before calling `set_my_role()`. Existing
+  completed recruiter roles are untouched.
+- **One application shell** — `SiteHeader` resolves the session and renders the
+  role-aware `AppHeader` with desktop/mobile workspace navigation, an account
+  menu, avatar/initials, theme toggle, public-profile/settings links and sign
+  out. The duplicated candidate/recruiter workspace subheaders and old mobile
+  navigation were removed; workspace layouts now only enforce `requireRole()`.
+- **Professional profiles** — the public candidate profile, candidate editor and
+  both dashboards use a LinkedIn-inspired hierarchy with a cover band, overlapping
+  avatar, headline, profile details, public work sections and recruiter actions,
+  while retaining HireInPublic's orange/dark editorial identity and typography.
+- **Consented GitHub import** — a candidate enters a GitHub username, previews
+  only the public fields HireInPublic can store, and chooses which checked fields
+  to copy. Import re-fetches from GitHub server-side and writes only valid,
+  selected values: display name, bio, location, website and avatar. Repositories,
+  activity, followers and skills are never imported. The import source username is
+  kept only in private auth metadata and is never added to `public_profiles`.
+- **Verification** — all 144 tests, typecheck, lint, format check, production build
+  and runtime smoke checks pass. `npm run db:plan` reports 12 applied migrations
+  and 0 pending; this change adds no migration.
 
 ## Milestones
 

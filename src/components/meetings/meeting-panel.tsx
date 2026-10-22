@@ -27,7 +27,7 @@ export function MeetingPanel({
 
   if (!signedIn) {
     return (
-      <aside className="mt-6 border border-line bg-surface p-5 sm:p-6">
+      <aside className="border border-line bg-surface p-5 sm:p-6">
         <p className="font-mono text-[10px] tracking-[0.14em] text-faint uppercase">
           Request a meeting
         </p>
@@ -49,7 +49,7 @@ export function MeetingPanel({
     const confirmed = active.status === "accepted";
 
     return (
-      <section className="mt-6 border border-line bg-surface p-5 sm:p-6">
+      <section className="border border-line bg-surface p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <p className="font-mono text-[10px] tracking-[0.14em] text-faint uppercase">
             Your meeting request
@@ -88,7 +88,7 @@ export function MeetingPanel({
   }
 
   return (
-    <section className="mt-6 border border-line bg-surface p-5 sm:p-6">
+    <section className="border border-line bg-surface p-5 sm:p-6">
       <p className="font-mono text-[10px] tracking-[0.14em] text-faint uppercase">
         Propose a meeting
       </p>

@@ -1,10 +1,20 @@
 "use server";
 
-import { currentUserHasRole } from "@/lib/auth/authorization";
-
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { actorHasRole, currentUserHasRole, getActionActor } from "@/lib/auth/authorization";
+import {
+  fetchGitHubProfile,
+  githubImportErrorMessage,
+  isGitHubImportField,
+  mapGitHubProfile,
+  normalizeGitHubUsername,
+  validateGitHubUsername,
+  type GitHubImportFieldKey,
+  type GitHubProfilePreview,
+} from "@/lib/github";
+import type { Database } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
 import {
   mapProfileError,
@@ -260,4 +270,155 @@ export async function unpublishProfile() {
   }
 
   redirect("/candidate/profile?status=unpublished");
+}
+
+export type GitHubPreviewState = {
+  status: "idle" | "error" | "success";
+  message?: string;
+  username?: string;
+  preview?: GitHubProfilePreview;
+};
+
+/**
+ * Fetches GitHub data for review only. Nothing is written until the candidate
+ * checks fields and submits the separate import action.
+ */
+export async function previewGitHubProfile(
+  previousState: GitHubPreviewState,
+  formData: FormData,
+): Promise<GitHubPreviewState> {
+  void previousState;
+
+  if (!(await currentUserHasRole("candidate"))) {
+    return {
+      status: "error",
+      message: "Sign in with a candidate account to import a GitHub profile.",
+    };
+  }
+
+  const username = normalizeGitHubUsername(
+    typeof formData.get("username") === "string" ? String(formData.get("username")) : "",
+  );
+  const usernameError = validateGitHubUsername(username);
+
+  if (usernameError) {
+    return { status: "error", message: usernameError };
+  }
+
+  try {
+    const source = await fetchGitHubProfile(username);
+    const preview = mapGitHubProfile(source);
+
+    if (preview.fields.length === 0) {
+      return {
+        status: "error",
+        message:
+          "GitHub did not return any fields HireInPublic can import safely. Add profile details on GitHub or edit your profile here.",
+      };
+    }
+
+    return { status: "success", username: preview.login, preview };
+  } catch (error) {
+    return { status: "error", message: githubImportErrorMessage(error) };
+  }
+}
+
+/**
+ * Re-fetches GitHub server-side instead of trusting hidden values from the
+ * browser. Only explicitly selected, valid fields are written.
+ */
+export async function importGitHubProfile(formData: FormData) {
+  const actor = await getActionActor();
+
+  if (!actor) {
+    redirect("/sign-in?next=%2Fcandidate%2Fprofile");
+  }
+
+  if (!actorHasRole(actor, "candidate")) {
+    redirect("/account?error=role");
+  }
+
+  const username = normalizeGitHubUsername(
+    typeof formData.get("username") === "string" ? String(formData.get("username")) : "",
+  );
+  const usernameError = validateGitHubUsername(username);
+
+  if (usernameError) {
+    redirect("/candidate/profile?error=github-username");
+  }
+
+  const selected = new Set(
+    formData.getAll("fields").filter((value): value is GitHubImportFieldKey => {
+      return typeof value === "string" && isGitHubImportField(value);
+    }),
+  );
+
+  if (selected.size === 0) {
+    redirect("/candidate/profile?error=github-fields");
+  }
+
+  let preview: GitHubProfilePreview;
+
+  try {
+    preview = mapGitHubProfile(await fetchGitHubProfile(username));
+  } catch {
+    redirect("/candidate/profile?error=github-fetch");
+  }
+
+  const payload: Database["public"]["Tables"]["profiles"]["Update"] = {};
+
+  for (const field of preview.fields) {
+    if (!selected.has(field.key)) continue;
+
+    switch (field.key) {
+      case "displayName":
+        payload.display_name = field.value;
+        break;
+      case "bio":
+        payload.bio = field.value;
+        break;
+      case "location":
+        payload.location = field.value;
+        break;
+      case "websiteUrl":
+        payload.website_url = field.value;
+        break;
+      case "avatarUrl":
+        payload.avatar_url = field.value;
+        break;
+    }
+  }
+
+  if (Object.keys(payload).length === 0) {
+    redirect("/candidate/profile?error=github-empty");
+  }
+
+  const { data: updated, error } = await actor.supabase
+    .from("profiles")
+    .update(payload)
+    .eq("id", actor.userId)
+    .select("handle")
+    .maybeSingle();
+
+  if (error || !updated) {
+    redirect("/candidate/profile?error=github-save");
+  }
+
+  // This is private auth metadata, not a public profile column. It lets the
+  // editor remember the last import source without exposing it to visitors.
+  await actor.supabase.auth.updateUser({
+    data: {
+      github_username: preview.login,
+      github_imported_at: new Date().toISOString(),
+    },
+  });
+
+  revalidatePath("/candidate");
+  revalidatePath("/candidate/profile");
+
+  if (updated.handle) {
+    revalidatePath(`/${updated.handle}`);
+  }
+
+  redirect("/candidate/profile?status=github-imported");
 }

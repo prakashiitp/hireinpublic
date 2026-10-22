@@ -58,7 +58,7 @@ export function AccountSettingsView({
               <dt className="font-mono text-[10px] tracking-[0.14em] text-faint uppercase">
                 Signed in as
               </dt>
-              <dd className="mt-1 text-sm break-words text-ink">{email ?? "GitHub account"}</dd>
+              <dd className="mt-1 text-sm break-words text-ink">{email ?? "Signed-in account"}</dd>
             </div>
 
             <div>

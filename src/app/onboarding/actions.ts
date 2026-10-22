@@ -133,6 +133,10 @@ export async function chooseRole(formData: FormData) {
     redirect("/sign-in?next=%2Fonboarding");
   }
 
+  if (desired === "recruiter" && !actor.hasEmailIdentity) {
+    redirect("/onboarding?error=recruiter-email");
+  }
+
   const { error } = await actor.supabase.rpc("set_my_role", { desired });
 
   if (error) {

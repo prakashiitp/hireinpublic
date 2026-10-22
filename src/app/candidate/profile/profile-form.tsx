@@ -8,6 +8,7 @@ import {
   availabilityLabels,
   careerTrackLabels,
   experienceLevelLabels,
+  getInitials,
   targetRoleLabels,
   workModeLabels,
 } from "@/lib/profile/format";
@@ -88,7 +89,7 @@ export function ProfileForm({ profile }: { profile: OwnProfile }) {
   }
 
   return (
-    <form action={formAction} className="mt-10 space-y-8">
+    <form action={formAction} className="mt-6 space-y-8">
       {state.message ? (
         <p
           role={state.status === "error" ? "alert" : "status"}
@@ -101,6 +102,41 @@ export function ProfileForm({ profile }: { profile: OwnProfile }) {
           {state.message}
         </p>
       ) : null}
+
+      <div className="flex flex-wrap items-center gap-5 border border-line bg-raised p-5">
+        {values.avatarUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element -- validated external https URL.
+          <img
+            src={values.avatarUrl}
+            alt=""
+            width={64}
+            height={64}
+            referrerPolicy="no-referrer"
+            className="size-16 shrink-0 border border-line-strong object-cover"
+          />
+        ) : (
+          <span
+            aria-hidden="true"
+            className="grid size-16 shrink-0 place-items-center border border-accent/40 bg-accent/10 font-display text-2xl text-accent"
+          >
+            {getInitials(values.displayName || profile.handle)}
+          </span>
+        )}
+        <div className="min-w-0">
+          <p className="font-mono text-[9px] tracking-[0.14em] text-faint uppercase">
+            Profile preview
+          </p>
+          <p className="mt-1 truncate font-display text-2xl text-ink">
+            {values.displayName || "Your name"}
+          </p>
+          <p className="mt-1 line-clamp-2 text-sm leading-6 text-muted">
+            {values.headline || "Add a headline that names the work you do."}
+          </p>
+        </div>
+        <span className="ml-auto border border-line-strong px-2 py-1 font-mono text-[9px] tracking-[0.12em] text-muted uppercase">
+          {values.handle ? `@${values.handle}` : "No handle"}
+        </span>
+      </div>
 
       <div className="grid gap-6 sm:grid-cols-2">
         <div>

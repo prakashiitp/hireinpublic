@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ArrowUpRight, BookOpen, FolderGit2, ListChecks, Sparkles, UserRound } from "lucide-react";
 
-import { signOut } from "@/app/auth/actions";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { requireRole } from "@/lib/auth/authorization";
 import { getCandidateDashboard } from "@/lib/dashboard/queries";
+import { getInitials } from "@/lib/profile/format";
 
 export const metadata: Metadata = {
   title: "Candidate workspace — HireInPublic",
@@ -32,42 +33,151 @@ function Metric({ label, value, hint }: { label: string; value: string | number;
   );
 }
 
+function ActionCard({
+  href,
+  icon,
+  title,
+  description,
+}: {
+  href: string;
+  icon: React.ReactNode;
+  title: string;
+  description: string;
+}) {
+  return (
+    <Link
+      href={href}
+      className="group flex items-start gap-4 border border-line bg-raised p-4 transition-colors hover:border-accent"
+    >
+      <span className="grid size-10 shrink-0 place-items-center border border-line-strong bg-surface text-faint transition-colors group-hover:text-accent">
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center justify-between gap-2">
+          <span className="text-sm font-medium text-ink">{title}</span>
+          <ArrowUpRight
+            aria-hidden="true"
+            className="size-4 shrink-0 text-faint transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent"
+          />
+        </span>
+        <span className="mt-1 block text-xs leading-5 text-muted">{description}</span>
+      </span>
+    </Link>
+  );
+}
+
 export default async function CandidateDashboardPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const [{ profile, email }, parameters] = await Promise.all([
+  const [{ profile }, parameters] = await Promise.all([
     requireRole("candidate", "/candidate"),
     searchParams,
   ]);
   const { counts, meetings } = await getCandidateDashboard();
 
   const statusMessage = statusMessages[first(parameters.status) ?? ""];
+  const checklist = [
+    Boolean(profile.handle && profile.display_name),
+    Boolean(profile.headline),
+    Boolean(profile.bio),
+    Boolean(profile.avatar_url),
+    counts.publicProjects > 0,
+    counts.publicSkills > 0,
+    counts.publicTasks > 0,
+  ];
+  const completed = checklist.filter(Boolean).length;
+  const progress = Math.round((completed / checklist.length) * 100);
 
   return (
     <section className="border-b border-line">
-      <div className="shell py-16 sm:py-20">
-        <div className="max-w-5xl">
+      <div className="shell py-10 sm:py-14">
+        <div className="mx-auto max-w-6xl">
           <Eyebrow>Candidate workspace</Eyebrow>
-          <div className="mt-6 flex flex-wrap items-start justify-between gap-6">
-            <div className="max-w-2xl">
-              <h1 className="font-display text-4xl leading-tight text-ink sm:text-5xl">
-                {profile.display_name
-                  ? `Welcome back, ${profile.display_name}`
-                  : "Your work record"}
-              </h1>
-              <p className="mt-5 text-sm leading-7 text-muted sm:text-base">
-                Keep your profile, projects, skills and work activity current. Public evidence is
-                what recruiters discover; everything else stays private.
-              </p>
+
+          <div className="mt-5 overflow-hidden border border-line bg-surface">
+            <div className="relative h-20 overflow-hidden border-b border-line bg-raised">
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-[linear-gradient(120deg,color-mix(in_oklab,var(--color-accent)_20%,transparent),transparent_60%,color-mix(in_oklab,var(--color-verified)_12%,transparent))]"
+              />
+              <div aria-hidden="true" className="hero-grid absolute inset-0 opacity-50" />
             </div>
-            <Link
-              href="/candidate/profile"
-              className="inline-flex min-h-11 items-center justify-center rounded-xs bg-accent px-5 py-3 text-sm font-medium text-canvas transition-colors hover:bg-accent-soft"
-            >
-              Edit profile
-            </Link>
+
+            <div className="px-5 pb-6 sm:px-8 sm:pb-8">
+              <div className="-mt-10 flex flex-wrap items-end justify-between gap-5 sm:-mt-12">
+                <div className="flex items-end gap-4">
+                  {profile.avatar_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={profile.avatar_url}
+                      alt=""
+                      width={80}
+                      height={80}
+                      referrerPolicy="no-referrer"
+                      className="size-20 shrink-0 border-4 border-surface object-cover sm:size-24"
+                    />
+                  ) : (
+                    <span
+                      aria-hidden="true"
+                      className="grid size-20 shrink-0 place-items-center border-4 border-surface bg-accent/10 font-display text-3xl text-accent sm:size-24"
+                    >
+                      {getInitials(profile.display_name ?? profile.handle)}
+                    </span>
+                  )}
+
+                  <div className="min-w-0 pb-1">
+                    <p className="font-mono text-[10px] tracking-[0.14em] text-faint uppercase">
+                      {profile.handle ? `@${profile.handle}` : "Profile setup incomplete"}
+                    </p>
+                    <h1 className="mt-1 font-display text-3xl leading-tight break-words text-ink sm:text-4xl">
+                      {profile.display_name
+                        ? `Welcome back, ${profile.display_name}`
+                        : "Your work record"}
+                    </h1>
+                    <p className="mt-1 max-w-xl text-sm leading-6 text-muted">
+                      {profile.headline ||
+                        "Add a headline so recruiters know what kind of work you want to do."}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-2 pb-1">
+                  {profile.is_public && profile.handle ? (
+                    <Link
+                      href={`/${profile.handle}`}
+                      className="inline-flex min-h-10 items-center justify-center rounded-xs border border-line-strong px-4 py-2 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
+                    >
+                      View public profile
+                    </Link>
+                  ) : null}
+                  <Link
+                    href="/candidate/profile"
+                    className="inline-flex min-h-10 items-center justify-center rounded-xs bg-accent px-4 py-2 text-sm font-medium text-canvas transition-colors hover:bg-accent-soft"
+                  >
+                    Edit profile
+                  </Link>
+                </div>
+              </div>
+
+              <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-line pt-5 text-sm">
+                <span
+                  className={
+                    profile.is_public
+                      ? "border border-verified/40 bg-verified/10 px-2.5 py-1 text-verified"
+                      : "border border-warning/40 bg-warning/10 px-2.5 py-1 text-warning"
+                  }
+                >
+                  {profile.is_public ? "Public profile live" : "Profile is a draft"}
+                </span>
+                <span className="text-muted">
+                  {profile.is_public
+                    ? "Recruiters can find and view your public work."
+                    : "Publish when your profile is ready to be discovered."}
+                </span>
+              </div>
+            </div>
           </div>
 
           {statusMessage ? (
@@ -79,13 +189,13 @@ export default async function CandidateDashboardPage({
             </p>
           ) : null}
 
-          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Metric
               label="Public profile"
               value={profile.is_public ? "Live" : "Draft"}
               hint={
                 profile.is_public && profile.handle
-                  ? `hireinpublic.com/${profile.handle}`
+                  ? `/${profile.handle}`
                   : "Publish from your profile page."
               }
             />
@@ -106,100 +216,136 @@ export default async function CandidateDashboardPage({
             />
           </div>
 
-          <div className="mt-10 grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
-            <div className="border border-line bg-surface p-6 sm:p-8">
-              <h2 className="font-display text-2xl text-ink">Build your evidence</h2>
-              <p className="mt-3 text-sm leading-7 text-muted">
-                Strong profiles connect skills to real work. Add a project, attach evidence, then
-                keep the work log current.
-              </p>
+          <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+            <div className="space-y-6">
+              <section className="border border-line bg-surface p-6 sm:p-8">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div>
+                    <p className="font-mono text-[10px] tracking-[0.14em] text-faint uppercase">
+                      Profile strength
+                    </p>
+                    <h2 className="mt-2 font-display text-2xl text-ink">
+                      {completed === checklist.length
+                        ? "Your profile is complete"
+                        : "Keep building"}
+                    </h2>
+                  </div>
+                  <span className="font-display text-3xl text-ink">{progress}%</span>
+                </div>
 
-              <div className="mt-6 grid gap-3 sm:grid-cols-2">
-                <Link
-                  href="/candidate/projects"
-                  className="border border-line-strong bg-raised px-4 py-4 transition-colors hover:border-accent"
+                <div
+                  className="mt-4 h-2 overflow-hidden bg-raised"
+                  role="progressbar"
+                  aria-valuenow={progress}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label="Profile completeness"
                 >
-                  <p className="text-sm font-medium text-ink">Projects</p>
-                  <p className="mt-1 text-xs leading-5 text-muted">
-                    {counts.projects} saved · {counts.publicProjects} public
-                  </p>
-                </Link>
+                  <div className="h-full bg-accent" style={{ width: `${progress}%` }} />
+                </div>
+
+                <ul className="mt-5 grid gap-2 text-sm leading-6 sm:grid-cols-2">
+                  {[
+                    ["Name and handle", Boolean(profile.handle && profile.display_name)],
+                    ["Headline", Boolean(profile.headline)],
+                    ["About section", Boolean(profile.bio)],
+                    ["Profile image", Boolean(profile.avatar_url)],
+                    ["A public project", counts.publicProjects > 0],
+                    ["A public skill", counts.publicSkills > 0],
+                    ["A public work update", counts.publicTasks > 0],
+                  ].map(([label, done]) => (
+                    <li key={String(label)} className="flex items-center gap-2">
+                      <span
+                        aria-hidden="true"
+                        className={
+                          done
+                            ? "grid size-4 place-items-center bg-verified/15 text-[10px] text-verified"
+                            : "grid size-4 place-items-center border border-line-strong text-[10px] text-faint"
+                        }
+                      >
+                        {done ? "✓" : ""}
+                      </span>
+                      <span className={done ? "text-ink" : "text-muted"}>{label}</span>
+                    </li>
+                  ))}
+                </ul>
+
                 <Link
-                  href="/candidate/evidence"
-                  className="border border-line-strong bg-raised px-4 py-4 transition-colors hover:border-accent"
+                  href="/candidate/profile"
+                  className="mt-6 inline-flex min-h-10 items-center justify-center rounded-xs border border-line-strong px-4 py-2 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
                 >
-                  <p className="text-sm font-medium text-ink">Skills &amp; achievements</p>
-                  <p className="mt-1 text-xs leading-5 text-muted">
-                    {counts.skills} skills · {counts.achievements} achievements
-                  </p>
+                  Finish your profile
                 </Link>
-                <Link
-                  href="/candidate/tasks"
-                  className="border border-line-strong bg-raised px-4 py-4 transition-colors hover:border-accent"
-                >
-                  <p className="text-sm font-medium text-ink">Work log</p>
-                  <p className="mt-1 text-xs leading-5 text-muted">
-                    {counts.publicTasks} public updates
-                  </p>
-                </Link>
+              </section>
+
+              <section className="border border-line bg-surface p-6 sm:p-8">
+                <h2 className="font-display text-2xl text-ink">Build your evidence</h2>
+                <p className="mt-2 text-sm leading-7 text-muted">
+                  Strong profiles connect skills to real work. Add a project, attach evidence, then
+                  keep the work log current.
+                </p>
+
+                <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                  <ActionCard
+                    href="/candidate/projects"
+                    icon={<FolderGit2 aria-hidden="true" className="size-4" />}
+                    title="Projects"
+                    description={`${counts.projects} saved · ${counts.publicProjects} public`}
+                  />
+                  <ActionCard
+                    href="/candidate/evidence"
+                    icon={<Sparkles aria-hidden="true" className="size-4" />}
+                    title="Skills & achievements"
+                    description={`${counts.skills} skills · ${counts.achievements} achievements`}
+                  />
+                  <ActionCard
+                    href="/candidate/tasks"
+                    icon={<ListChecks aria-hidden="true" className="size-4" />}
+                    title="Work log"
+                    description={`${counts.publicTasks} public updates`}
+                  />
+                  <ActionCard
+                    href="/candidate/profile"
+                    icon={<UserRound aria-hidden="true" className="size-4" />}
+                    title="Profile details"
+                    description="Headline, about, availability and links"
+                  />
+                </div>
+              </section>
+            </div>
+
+            <aside className="space-y-6 lg:sticky lg:top-24">
+              <section className="border border-line bg-surface p-6">
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="font-display text-2xl text-ink">Meetings</h2>
+                  <BookOpen aria-hidden="true" className="size-4 text-faint" />
+                </div>
+                <dl className="mt-4 divide-y divide-line text-sm">
+                  <div className="flex items-center justify-between gap-4 py-3">
+                    <dt className="text-muted">Awaiting your response</dt>
+                    <dd className="font-medium text-ink">{meetings.awaitingResponse}</dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-4 py-3">
+                    <dt className="text-muted">Upcoming confirmed</dt>
+                    <dd className="font-medium text-ink">{meetings.acceptedUpcoming}</dd>
+                  </div>
+                </dl>
                 <Link
                   href="/candidate/meetings"
-                  className="border border-line-strong bg-raised px-4 py-4 transition-colors hover:border-accent"
+                  className="mt-4 inline-flex min-h-10 w-full items-center justify-center rounded-xs border border-line-strong px-4 py-2 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
                 >
-                  <p className="text-sm font-medium text-ink">Meetings</p>
-                  <p className="mt-1 text-xs leading-5 text-muted">
-                    {meetings.awaitingResponse} awaiting your response · {meetings.acceptedUpcoming}{" "}
-                    upcoming
-                  </p>
+                  Manage meetings
                 </Link>
-              </div>
-            </div>
+              </section>
 
-            <div className="border border-line bg-surface p-6 sm:p-8">
-              <h2 className="font-display text-2xl text-ink">Account</h2>
-              <dl className="mt-5 space-y-3 text-sm">
-                <div>
-                  <dt className="text-faint">Signed in as</dt>
-                  <dd className="mt-0.5 break-words text-ink">{email ?? "GitHub account"}</dd>
-                </div>
-                <div>
-                  <dt className="text-faint">Handle</dt>
-                  <dd className="mt-0.5 text-ink">
-                    {profile.handle ? `@${profile.handle}` : "Not set"}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-faint">Account type</dt>
-                  <dd className="mt-0.5 text-ink">Candidate (locked)</dd>
-                </div>
-              </dl>
-
-              <div className="mt-6 flex flex-wrap gap-3">
-                <Link
-                  href="/candidate/settings"
-                  className="inline-flex min-h-10 items-center justify-center rounded-xs border border-line-strong px-4 py-2 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
-                >
-                  Settings
-                </Link>
-                {profile.handle ? (
-                  <Link
-                    href={`/${profile.handle}`}
-                    className="inline-flex min-h-10 items-center justify-center rounded-xs border border-line-strong px-4 py-2 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
-                  >
-                    Public profile
-                  </Link>
-                ) : null}
-              </div>
-
-              <form action={signOut} className="mt-6 border-t border-line pt-6">
-                <button
-                  type="submit"
-                  className="inline-flex min-h-10 items-center justify-center rounded-xs border border-line-strong bg-raised px-4 py-2 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
-                >
-                  Sign out
-                </button>
-              </form>
-            </div>
+              <section className="border border-line bg-raised p-5">
+                <p className="text-sm font-medium text-ink">How discovery works</p>
+                <p className="mt-2 text-xs leading-5 text-muted">
+                  Recruiters see only public projects, public skills, public work updates and the
+                  fields you publish. Drafts and private evidence stay out of discovery.
+                </p>
+              </section>
+            </aside>
           </div>
         </div>
       </div>
