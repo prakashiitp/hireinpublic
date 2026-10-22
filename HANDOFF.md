@@ -5,31 +5,34 @@ Project location: `C:\Users\Prakash Kumar Jha\Desktop\hireinpublic`
 
 ## Current status
 
-Phases 2, 3, the Phase 5 core recruiter tooling and meeting requests with
-candidate consent are implemented and verified locally. The application now
-covers signup, onboarding, candidate profiles, projects, skills, achievements,
-linked evidence, expanded public profile pages, a public work log with tasks,
-recruiter-first candidate discovery, a private recruiter shortlist with notes and
-a consent-gated meeting request flow.
+Phases 2, 3, the Phase 5 core recruiter tooling, meeting requests with candidate
+consent and self-service account deletion are implemented and verified locally.
+The application now covers signup, onboarding, candidate profiles, projects,
+skills, achievements, linked evidence, expanded public profile pages, a public
+work log with tasks, recruiter-first candidate discovery, a private recruiter
+shortlist with notes, a consent-gated meeting request flow and permanent account
+deletion.
 
-- All application checks pass: `npm test` (8 files, 86 tests), `npm run typecheck`,
+- All application checks pass: `npm test` (9 files, 100 tests), `npm run typecheck`,
   `npm run lint`, `npm run format:check` and `npm run build`.
-- Migrations M1 through M7 apply cleanly to PostgreSQL 18.
-- M6 and M7 are re-runnable.
+- Migrations M1 through M8 apply cleanly to PostgreSQL 18.
+- M6, M7 and M8 are re-runnable.
 - The M2 RLS suite passes against an M1–M3 database.
-- The M4, M5, M6 and M7 RLS/ACL/view suites pass against an M1–M7 database.
+- The M4, M5, M6, M7 and M8 RLS/ACL/view suites pass against an M1–M8 database.
 - `scripts/apply-migrations.ps1` is ledger-driven and was verified end to end
-  (first run applied 7 migrations, second run skipped all 7; M7 applied
+  (first run applied 7 migrations, second run skipped all 7; M7 and M8 applied
   separately afterwards).
-- **All eight migrations (M1–M7) are applied to the hosted Supabase project**
+- **All nine migrations (M1–M8) are applied to the hosted Supabase project**
   `dzmwysryiuyifjdykgpu`, recorded in `supabase_migrations.schema_migrations`
-  (8 rows). Verified afterwards with psql (9 tables, 7 public views,
+  (9 rows). Verified afterwards with psql (9 tables, 7 public views,
   `public_profiles` still at 18 columns with `security_invoker = false`,
   `meetings` with RLS and 3 participant policies, no DELETE privilege,
-  `meeting_participants` owned by `postgres` with `security_invoker=false`) and
-  with PostgREST using the publishable key (`meetings` and
-  `meeting_participants` both return `401 / 42501` for anon).
-- `npm run db:plan` now reports `0 pending, 8 already recorded`.
+  `meeting_participants` owned by `postgres` with `security_invoker=false`,
+  `delete_my_account()` with zero arguments, `security definer`, an empty
+  `search_path`, `anon` denied and `authenticated` allowed) and with PostgREST
+  using the publishable key (`meetings`, `meeting_participants` and
+  `delete_my_account` all return `401 / 42501` for anon).
+- `npm run db:plan` now reports `0 pending, 9 already recorded`.
 - Nothing has been deployed.
 - Focus sessions, streaks, ranked lists, jobs and monetization are not
   implemented; they belong to later phases.
@@ -74,6 +77,51 @@ a consent-gated meeting request flow.
    `public.meeting_status` enum, the private `meetings` table, the
    `guard_meeting()` consent triggers, participant-only RLS, client ACLs and the
    authenticated `public.meeting_participants` projection.
+
+8. **M8 — Self-service account deletion**
+   `20261022120000_delete_account.sql`
+   The no-argument `public.delete_my_account()` function, its ACLs and
+   fail-closed assertions that the owned data graph cascades from
+   `auth.users`.
+
+## M8 account deletion implementation
+
+- **One function, no parameters** — `public.delete_my_account()` reads
+  `auth.uid()` and deletes that one `auth.users` row. A caller cannot name
+  another id because there is no argument to name it with. Without a session it
+  raises `42501` before touching anything.
+- **Authorized at both layers** — `EXECUTE` is revoked from `PUBLIC` and `anon`
+  and granted only to `authenticated`; the server action also requires a live
+  `getUser()` session. The function is `security definer` because
+  `authenticated` has no privilege on `auth.users`, pins `search_path = ''` and
+  schema-qualifies every identifier.
+- **The whole owned graph cascades** — deleting the auth row cascades to
+  `public.profiles`, then to `projects`, `skills`, `achievements`,
+  `skill_evidence`, `tasks`, `recruiter_shortlist` and `meetings`. M8 refuses to
+  apply unless every one of those foreign keys is still `ON DELETE CASCADE`, and
+  asserts the definer can `DELETE` from `auth.users`, so a drift in any of them
+  fails the migration instead of leaving a half-working delete.
+- **Rows about the user go too** — shortlist entries and meetings created by
+  other recruiters reference `profiles.id` or `profiles.handle`, so they are
+  removed by the same cascade. The candidate's own shortlist and meetings are
+  removed by their `recruiter_id` foreign key. No other account or unrelated row
+  changes, and records are never reassigned to another user.
+- **Auth cleanup** — the auth identities, sessions, refresh tokens, MFA factors
+  and one-time tokens referencing the user cascade. `auth.scim_users` is the one
+  exception: its FK is `ON DELETE SET NULL`, so a SCIM directory entry is kept but
+  detached.
+- **Server-derived confirmation** — `/account/settings` asks the user to type
+  their own handle (or `DELETE` if they have no handle) and tick an
+  acknowledgement. The expected phrase comes from `getOwnProfile()` on the server,
+  never from the form, and both checks are re-run in the server action. The
+  client-side `required` attributes are only a convenience.
+- **Immediate sign-out** — after the RPC succeeds the action calls
+  `signOut()` (auth-js clears the local session even if the endpoint answers
+  401/403 because the user is already gone) and redirects to
+  `/?account=deleted`, where the landing page shows a one-line confirmation.
+- **No raw database errors** — only static messages are shown. Codes `42501`,
+  `P0002`, `42883` and `PGRST202` map to specific sentences; everything else gets
+  the same safe "nothing was changed" message.
 
 ## M7 meeting requests implementation
 
@@ -233,25 +281,34 @@ a consent-gated meeting request flow.
   it. No other public view references `meetings`.
 - Meetings never expose an email address, and the joining link is only shown to
   the two participants.
-- M4, M5, M6 and M7 each end with fail-closed assertions covering view shape, RLS,
-  policies, constraints, triggers and ACLs.
+- `public.delete_my_account()` is the only client-callable path to `auth.users`.
+  It takes no arguments, deletes only `auth.uid()`, and is executable only by
+  `authenticated`; `anon` and `PUBLIC` are denied. The migration asserts the ACLs,
+  the definer's `DELETE` privilege, the empty `search_path` and every cascade it
+  depends on.
+- Deletion is an ordinary transactional `DELETE`, so a failure leaves the account
+  untouched. There is no soft-delete flag, no scheduled purge and no restore.
+- M4, M5, M6, M7 and M8 each end with fail-closed assertions covering view shape,
+  RLS, policies, constraints, triggers and ACLs.
 
 ## Verification performed
 
-- `npm test` — 8 files, 86 tests passing (15 new meeting validation tests).
+- `npm test` — 9 files, 100 tests passing (14 new account-deletion validation
+  tests).
 - `npm run typecheck` — passed.
 - `npm run lint` — passed.
 - `npm run format:check` — passed.
 - `npm run build` — passed; routes include `/onboarding`, `/account/tasks`,
-  `/account/shortlist`, `/account/meetings`, `/account/evidence`, `/account/profile`,
-  `/account/projects`, `/[handle]`, `/candidates` and `/sign-in`.
+  `/account/shortlist`, `/account/meetings`, `/account/settings`,
+  `/account/evidence`, `/account/profile`, `/account/projects`, `/[handle]`,
+  `/candidates` and `/sign-in`.
 - Disposable PostgreSQL 18 cluster (port 55433, throwaway data directory):
-  - M1 → M7 applied in order, with Supabase-compatible `auth` stubs.
-  - M6 and M7 re-run successfully (idempotent).
+  - M1 → M8 applied in order, with Supabase-compatible `auth` stubs.
+  - M6, M7 and M8 re-run successfully (idempotent).
   - `supabase/tests/m2_rls.sql` passed against an M1–M3 database.
-  - `supabase/tests/m4_rls.sql`, `m5_rls.sql` and `m6_rls.sql` passed against an
-    M1–M7 database.
-  - `supabase/tests/m7_rls.sql` passed against an M1–M7 database: proposal
+  - `supabase/tests/m4_rls.sql` through `m7_rls.sql` passed against an M1–M8
+    database.
+  - `supabase/tests/m7_rls.sql` passed against an M1–M8 database: proposal
     lifecycle, past / far-future / bad-duration / bad-link / private / unknown /
     self rejection, duplicate open slot, recruiter cannot accept, reschedule
     clears the response, accept stamps `responded_at`, accepted cannot be
@@ -259,14 +316,22 @@ a consent-gated meeting request flow.
     material edit of an accepted meeting requires re-proposal, no-op update
     rejected, cancel is a status change, no `DELETE`, a closed slot is
     re-requestable and anon is fully closed.
+  - `supabase/tests/m8_rls.sql` passed: zero-argument signature, security
+    definer, empty `search_path`, definer can delete auth users, anon denied,
+    direct `auth.users` delete denied, A deletes only themself, every owned row
+    (project, skill, achievement, evidence, task) is gone, shortlist entries and
+    meetings by and about A are gone, B and C survive untouched, the unrelated
+    B → C shortlist row remains, a second call with a stale token raises
+    `P0002`, and the deleted handles are free.
 - `scripts/apply-migrations.ps1` verified end to end: first run
-  `Applied 7, skipped 0`, second run `Applied 0, skipped 7`; the M7 migration was
-  then applied on its own (`Applied 1, skipped 7`) with the suites green.
+  `Applied 7, skipped 0`, second run `Applied 0, skipped 7`; the M7 and M8
+  migrations were then applied separately (`Applied 1, skipped 7` and
+  `Applied 1, skipped 8`) with the suites green.
 - `npm run db:plan` verified both without a credential (prints the plan, no
   database contact) and with one (read-only ledger check, `0 pending,
-8 already recorded`).
+9 already recorded`).
 - Hosted Supabase project, after `npm run db:apply`:
-  - Ledger has 8 rows; `db:plan` reports nothing pending.
+  - Ledger has 9 rows; `db:plan` reports nothing pending.
   - Tables: `achievements`, `meetings`, `profiles`, `projects`,
     `recruiter_shortlist`, `reserved_handles`, `skill_evidence`, `skills`,
     `tasks`.
@@ -280,11 +345,20 @@ a consent-gated meeting request flow.
     `status` but not `recruiter_id`.
   - `meeting_participants` is owned by `postgres`, has
     `{security_invoker=false}` and is not readable by `anon`.
+  - `delete_my_account()` has zero arguments, `prosecdef = true`,
+    `proconfig = {"search_path=\"\""}`, owner `postgres`,
+    `anon_exec = false`, `authenticated_exec = true`, `PUBLIC` denied, and the
+    owner can `DELETE` from `auth.users`. `public.profiles.id` still cascades
+    from `auth.users`.
   - PostgREST with the publishable key: `meetings` returns `401` with code
-    `42501`, `meeting_participants` returns `401` with code `42501`.
+    `42501`, `meeting_participants` returns `401` with code `42501`, and
+    `POST /rest/v1/rpc/delete_my_account` returns `401` with code `42501`.
+  - The real hosted account was **not** deleted: the project still has 1 auth
+    user and 1 profile, and the function was never invoked with a user token.
 - Dev server smoke: `/`, `/candidates`,
   `/candidates?level=entry&mode=remote&sort=evidence` and `/sign-in` return
-  `200`; `/account/meetings` redirects to sign-in when signed out.
+  `200`; `/account/meetings` and `/account/settings` redirect to sign-in when
+  signed out.
 
 ## Known limitations
 
@@ -292,7 +366,7 @@ a consent-gated meeting request flow.
    auth user whose profile has no handle and is private, so `public_profiles`
    returns zero rows and `/candidates` and the landing showcase show their empty
    states. That is correct behaviour, not a bug.
-2. **The hosted schema was not exercised by the SQL suites.** The M4/M5/M6/M7
+2. **The hosted schema was not exercised by the SQL suites.** The M4–M8
    suites insert temporary `auth.users` rows (rolled back) and are meant for a
    dedicated database, so they ran on the disposable cluster, not on the hosted
    project. The hosted project was verified structurally with psql and
@@ -325,10 +399,26 @@ a consent-gated meeting request flow.
     publicly.
 11. **A candidate cannot counter-propose.** Declining and letting the recruiter
     reschedule is the only flow today.
+12. **Account deletion is immediate and irreversible.** There is no grace period,
+    no soft-delete window, no email confirmation step and no data export before
+    deletion. The typed-handle confirmation and the acknowledgement are the only
+    safeguards. A production release may want a short recovery window or an
+    export, but either would change the privacy promise, so it needs a product
+    decision first.
+13. **Deletion also removes other people's records about the user.** Shortlist
+    entries and meetings created by recruiters reference the deleted profile or
+    handle and are removed by the cascade, so a recruiter's note disappears
+    without notice. This is intentional: keeping a record that points at a
+    deleted person would defeat the deletion. The settings page warns the user
+    about it.
+14. **Deletion only covers data in this database.** Repository links, demo sites
+    and avatar URLs are external, so nothing is removed from GitHub or any other
+    host. There are no Supabase Storage objects today; if uploads are added
+    later, the deletion function must also clear the user's storage prefix.
 
 ## Exact next steps
 
-1. **Smoke the flows on the hosted project** (all eight migrations are applied):
+1. **Smoke the flows on the hosted project** (all nine migrations are applied):
    sign up → onboarding (pick a handle) → profile save with experience level and
    work arrangements → add a project, skills/achievements and evidence → create
    a public task → confirm the profile appears at `/candidates` and that
@@ -341,10 +431,16 @@ a consent-gated meeting request flow.
    `/account/meetings` pages, accept it as the candidate, then reschedule it as
    the recruiter and confirm it drops back to `proposed` with the confirmation
    cleared.
-4. **Run the SQL suites on a disposable database** — not on the hosted project.
+4. **Exercise deletion with a throwaway account** — never with the real hosted
+   account: create a second account with data and a second recruiter who
+   shortlists it, open `/account/settings`, confirm the wrong phrase is rejected,
+   then delete it and verify the auth user, profile, rows and the recruiter's
+   shortlist entry are gone, the recruiter's own account is intact, and the
+   landing page shows the deleted notice.
+5. **Run the SQL suites on a disposable database** — not on the hosted project.
    `npm run db:apply:verify` against a throwaway cluster; `m2_rls.sql` only runs
    on a database stopped at M1–M3.
-5. **Commit** the M7 work when approved. Nothing has been pushed or deployed yet.
-6. **Continue with the remaining later phases** — focus sessions, ranked lists,
+6. **Commit** the M8 work when approved. Nothing has been pushed or deployed yet.
+7. **Continue with the remaining later phases** — focus sessions, ranked lists,
    jobs and monetization. Payment and sponsorship must never influence discovery
    ordering.

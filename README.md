@@ -20,6 +20,9 @@ An evidence-backed professional record for early-career candidates and recruiter
 - A private recruiter shortlist with notes only the owning recruiter can read
 - Meeting requests where a recruiter proposes a time and only the candidate can
   accept or decline; changing an accepted meeting requires a fresh response
+- Self-service account deletion that removes the Supabase Auth user and, by
+  cascade, the profile plus every owned project, task, skill, achievement,
+  evidence link, shortlist entry and meeting
 
 Streaks, focus-sharing, rankings, job listings and monetization are later phases.
 
@@ -87,6 +90,7 @@ Migrations live in `supabase/migrations/` and are applied in this order:
 6. `20261021160000_tasks.sql` — M5 tasks and the public work log
 7. `20261021170000_recruiter_tooling.sql` — M6 experience level, work modes, evidence counts and the private recruiter shortlist
 8. `20261022100000_meetings.sql` — M7 meeting requests with candidate consent
+9. `20261022120000_delete_account.sql` — M8 self-service account deletion
 
 Rules:
 
@@ -96,10 +100,14 @@ Rules:
 - M5 expects M1–M4 to already be applied.
 - M6 expects M1–M5 to already be applied.
 - M7 expects M1–M6 to already be applied.
+- M8 expects M1–M7 to already be applied. It asserts that the whole owned data
+  graph still cascades before it creates the deletion function, so a changed
+  foreign key fails the migration instead of leaving a half-working delete.
 - The Phase 2 application routes depend on M4, `/account/tasks` depends on M5,
-  `/account/shortlist` and the discovery filters depend on M6, and
-  `/account/meetings` plus the profile meeting panel depend on M7; they will not
-  work against a database that only has the earlier migrations.
+  `/account/shortlist` and the discovery filters depend on M6,
+  `/account/meetings` plus the profile meeting panel depend on M7, and
+  `/account/settings` depends on M8; they will not work against a database that
+  only has the earlier migrations.
 
 ### Applying with the script
 
@@ -136,9 +144,10 @@ run in a disposable development database:
 - `supabase/tests/m5_rls.sql` — run after M5
 - `supabase/tests/m6_rls.sql` — run after M6
 - `supabase/tests/m7_rls.sql` — run after M7
+- `supabase/tests/m8_rls.sql` — run after M8
 
 `m2_rls.sql` asserts the twelve-column M2 view, so it stops being valid once M4
-widens `public_profiles`. Everything else can be run against an M1–M7 database.
+widens `public_profiles`. Everything else can be run against an M1–M8 database.
 
 Run them as the `postgres` role, for example:
 
@@ -148,6 +157,7 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/m4_rls.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/m5_rls.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/m6_rls.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/m7_rls.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/m8_rls.sql
 ```
 
 They exercise the real `anon` and `authenticated` roles, RLS policies,
@@ -180,6 +190,20 @@ database. Use a disposable cluster or a separate development project instead.
   handle, display name, headline, avatar and role. It is authenticated-only,
   owner-owned (`security_invoker=false`) and filtered by `auth.uid()`, because
   recruiters are usually not public.
+- Account deletion is one no-argument `SECURITY DEFINER` function,
+  `public.delete_my_account()`. It only ever deletes `auth.uid()`, so a crafted
+  RPC call cannot name another user. `EXECUTE` is revoked from `PUBLIC` and
+  `anon` and granted only to `authenticated`, and the function pins an empty
+  `search_path`.
+- Deletion removes the `auth.users` row, which cascades to `public.profiles` and
+  every owned row. The migration asserts that each of those foreign keys is
+  still `ON DELETE CASCADE`, so a future schema change fails loudly instead of
+  leaving orphaned data. The operation is immediate and irreversible; there is
+  no grace period, restore path or export.
+- Rows _about_ the deleted user that other people created — shortlist entries and
+  meetings that reference the profile or handle — disappear with the same
+  cascade. No other account, profile or unrelated row is modified. The settings
+  page states this before the user confirms.
 - "Most evidence" ordering is derived only from public projects, skills and
   tasks. Shortlist entries, notes, meetings, payment and sponsorship never
   influence ordering.

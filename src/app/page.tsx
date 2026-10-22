@@ -17,9 +17,25 @@ import { RoadmapSection } from "@/components/landing/roadmap-section";
 // per request instead of being prerendered at build time.
 export const dynamic = "force-dynamic";
 
-export default function HomePage() {
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const parameters = await searchParams;
+  const account = Array.isArray(parameters.account) ? parameters.account[0] : parameters.account;
+  const accountDeleted = account === "deleted";
+
   return (
     <>
+      {accountDeleted ? (
+        <div role="status" className="border-b border-verified/40 bg-verified/10">
+          <p className="shell py-4 text-sm leading-6 text-ink">
+            Your account and all of its data have been deleted. You have been signed out.
+          </p>
+        </div>
+      ) : null}
+
       <Hero />
       <ProblemSection />
       <MethodSection />

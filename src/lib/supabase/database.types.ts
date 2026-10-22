@@ -485,7 +485,14 @@ export type Database = {
       };
     };
     Functions: {
-      [_ in never]: never;
+      /**
+       * Deletes the caller's own auth user and, by cascade, every owned row.
+       * Takes no arguments, so it can never target another account.
+       */
+      delete_my_account: {
+        Args: Record<PropertyKey, never>;
+        Returns: undefined;
+      };
     };
     Enums: {
       user_role: UserRole;

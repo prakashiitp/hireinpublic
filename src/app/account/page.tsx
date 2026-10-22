@@ -156,6 +156,13 @@ export default async function AccountPage({
               Manage skills &amp; achievements
             </Link>
 
+            <Link
+              href="/account/settings"
+              className="inline-flex min-h-11 items-center justify-center rounded-xs border border-line-strong px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
+            >
+              Account settings
+            </Link>
+
             {profile?.is_public && profile.handle ? (
               <Link
                 href={`/${profile.handle}`}
