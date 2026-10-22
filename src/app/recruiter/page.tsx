@@ -69,8 +69,8 @@ export default async function RecruiterDashboardPage({
             </div>
 
             <div className="px-5 pb-6 sm:px-8 sm:pb-8">
-              <div className="-mt-10 flex flex-wrap items-end justify-between gap-5 sm:-mt-12">
-                <div className="flex items-end gap-4">
+              <div className="relative">
+                <div className="absolute -top-10 left-0 z-10 sm:-top-12">
                   {profile.avatar_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -89,8 +89,10 @@ export default async function RecruiterDashboardPage({
                       {getInitials(profile.display_name ?? profile.company)}
                     </span>
                   )}
+                </div>
 
-                  <div className="min-w-0 pb-1">
+                <div className="flex flex-col gap-4 pt-12 sm:pt-14 xl:flex-row xl:items-end xl:justify-between xl:gap-5 xl:pt-0 xl:pl-28">
+                  <div className="min-w-0">
                     <p className="font-mono text-[10px] tracking-[0.14em] text-faint uppercase">
                       {profile.company ?? "Hiring team"}
                     </p>
@@ -102,23 +104,23 @@ export default async function RecruiterDashboardPage({
                         "Find candidates through public projects and work logs, not just keywords."}
                     </p>
                   </div>
-                </div>
 
-                <div className="flex flex-wrap gap-2 pb-1">
-                  <Link
-                    href="/recruiter/profile"
-                    className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xs border border-line-strong px-4 py-2 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
-                  >
-                    <UserRound aria-hidden="true" className="size-4" />
-                    Recruiter profile
-                  </Link>
-                  <Link
-                    href="/recruiter/discover"
-                    className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xs bg-accent px-4 py-2 text-sm font-medium text-canvas transition-colors hover:bg-accent-soft"
-                  >
-                    <Users aria-hidden="true" className="size-4" />
-                    Discover candidates
-                  </Link>
+                  <div className="flex flex-wrap gap-2 xl:shrink-0 xl:pb-1">
+                    <Link
+                      href="/recruiter/profile"
+                      className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xs border border-line-strong px-4 py-2 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
+                    >
+                      <UserRound aria-hidden="true" className="size-4" />
+                      Recruiter profile
+                    </Link>
+                    <Link
+                      href="/recruiter/discover"
+                      className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xs bg-accent px-4 py-2 text-sm font-medium text-canvas transition-colors hover:bg-accent-soft"
+                    >
+                      <Users aria-hidden="true" className="size-4" />
+                      Discover candidates
+                    </Link>
+                  </div>
                 </div>
               </div>
 
