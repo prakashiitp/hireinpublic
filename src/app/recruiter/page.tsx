@@ -11,6 +11,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { MeetingTime } from "@/components/meetings/meeting-time";
+import { WorkspaceProfileHero } from "@/components/profile/profile-hero";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { requireRole } from "@/lib/auth/authorization";
 import { getRecruiterDashboard } from "@/lib/dashboard/queries";
@@ -59,71 +60,37 @@ export default async function RecruiterDashboardPage({
         <div className="mx-auto max-w-6xl">
           <Eyebrow>Recruiter workspace</Eyebrow>
 
-          <div className="mt-5 overflow-hidden border border-line bg-surface">
-            <div className="relative h-20 overflow-hidden border-b border-line bg-raised">
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 bg-[linear-gradient(120deg,color-mix(in_oklab,var(--color-accent)_20%,transparent),transparent_60%,color-mix(in_oklab,var(--color-verified)_12%,transparent))]"
-              />
-              <div aria-hidden="true" className="hero-grid absolute inset-0 opacity-50" />
-            </div>
-
-            <div className="px-5 pb-6 sm:px-8 sm:pb-8">
-              <div className="relative">
-                <div className="absolute -top-10 left-0 z-10 sm:-top-12">
-                  {profile.avatar_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={profile.avatar_url}
-                      alt=""
-                      width={80}
-                      height={80}
-                      referrerPolicy="no-referrer"
-                      className="size-20 shrink-0 border-4 border-surface object-cover sm:size-24"
-                    />
-                  ) : (
-                    <span
-                      aria-hidden="true"
-                      className="grid size-20 shrink-0 place-items-center border-4 border-surface bg-accent/10 font-display text-3xl text-accent sm:size-24"
-                    >
-                      {getInitials(profile.display_name ?? profile.company)}
-                    </span>
-                  )}
-                </div>
-
-                <div className="flex flex-col gap-4 pt-12 sm:pt-14 xl:flex-row xl:items-end xl:justify-between xl:gap-5 xl:pt-0 xl:pl-28">
-                  <div className="min-w-0">
-                    <p className="font-mono text-[10px] tracking-[0.14em] text-faint uppercase">
-                      {profile.company ?? "Hiring team"}
-                    </p>
-                    <h1 className="mt-1 font-display text-3xl leading-tight break-words text-ink sm:text-4xl">
-                      Welcome back, {displayName}
-                    </h1>
-                    <p className="mt-1 max-w-xl text-sm leading-6 text-muted">
-                      {profile.headline ??
-                        "Find candidates through public projects and work logs, not just keywords."}
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap gap-2 xl:shrink-0 xl:pb-1">
-                    <Link
-                      href="/recruiter/profile"
-                      className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xs border border-line-strong px-4 py-2 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
-                    >
-                      <UserRound aria-hidden="true" className="size-4" />
-                      Recruiter profile
-                    </Link>
-                    <Link
-                      href="/recruiter/discover"
-                      className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xs bg-accent px-4 py-2 text-sm font-medium text-canvas transition-colors hover:bg-accent-soft"
-                    >
-                      <Users aria-hidden="true" className="size-4" />
-                      Discover candidates
-                    </Link>
-                  </div>
-                </div>
-              </div>
-
+          <WorkspaceProfileHero
+            className="mt-5"
+            avatarUrl={profile.avatar_url}
+            name={profile.display_name}
+            fallback={profile.company}
+            eyebrow={profile.company ?? "Hiring team"}
+            title={`Welcome back, ${displayName}`}
+            description={
+              profile.headline ??
+              "Find candidates through public projects and work logs, not just keywords."
+            }
+            actionsBreakpoint="xl"
+            actions={
+              <>
+                <Link
+                  href="/recruiter/profile"
+                  className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xs border border-line-strong px-4 py-2 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
+                >
+                  <UserRound aria-hidden="true" className="size-4" />
+                  Recruiter profile
+                </Link>
+                <Link
+                  href="/recruiter/discover"
+                  className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xs bg-accent px-4 py-2 text-sm font-medium text-canvas transition-colors hover:bg-accent-soft"
+                >
+                  <Users aria-hidden="true" className="size-4" />
+                  Discover candidates
+                </Link>
+              </>
+            }
+            footer={
               <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-line pt-5 text-sm">
                 <span className="border border-line-strong bg-raised px-2.5 py-1 text-muted">
                   Private workspace
@@ -133,8 +100,8 @@ export default async function RecruiterDashboardPage({
                   discovery.
                 </span>
               </div>
-            </div>
-          </div>
+            }
+          />
 
           {statusMessage ? (
             <p

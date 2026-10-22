@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { EvidenceSourceBadge } from "@/components/evidence/source-badge";
 import { MeetingPanel } from "@/components/meetings/meeting-panel";
 import { ProfileHeader } from "@/components/profile/profile-header";
+import { ProfileHero } from "@/components/profile/profile-hero";
 import { ProjectStatusBadge } from "@/components/projects/project-status-badge";
 import { ShortlistPanel } from "@/components/recruiter/shortlist-panel";
 import { TaskStatusBadge } from "@/components/tasks/task-status-badge";
@@ -209,20 +210,15 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
     <section className="border-b border-line">
       <div className="shell py-6 sm:py-8">
         <div className="mx-auto max-w-6xl">
-          <div className="overflow-hidden border border-line bg-surface">
-            <div className="relative h-20 overflow-hidden border-b border-line bg-raised sm:h-28">
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 bg-[linear-gradient(120deg,color-mix(in_oklab,var(--color-accent)_22%,transparent),transparent_55%,color-mix(in_oklab,var(--color-verified)_14%,transparent))]"
-              />
-              <div aria-hidden="true" className="hero-grid absolute inset-0 opacity-50" />
-            </div>
-            <div className="px-5 pb-6 sm:px-8 sm:pb-8">
-              <div className="-mt-12 sm:-mt-14">
-                <ProfileHeader profile={profile} />
-              </div>
-            </div>
-          </div>
+          <ProfileHero
+            variant="public"
+            avatarUrl={profile.avatar_url}
+            name={displayName}
+            fallback={profile.handle}
+            avatarAlt={`${displayName} profile photo`}
+          >
+            <ProfileHeader profile={profile} />
+          </ProfileHero>
 
           <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
             <div className="min-w-0 space-y-6">

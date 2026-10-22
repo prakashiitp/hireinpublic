@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight, BookOpen, FolderGit2, ListChecks, Sparkles, UserRound } from "lucide-react";
 
+import { WorkspaceProfileHero } from "@/components/profile/profile-hero";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { requireRole } from "@/lib/auth/authorization";
 import { getCandidateDashboard } from "@/lib/dashboard/queries";
-import { getInitials } from "@/lib/profile/format";
 
 export const metadata: Metadata = {
   title: "Candidate workspace — HireInPublic",
@@ -96,73 +96,38 @@ export default async function CandidateDashboardPage({
         <div className="mx-auto max-w-6xl">
           <Eyebrow>Candidate workspace</Eyebrow>
 
-          <div className="mt-5 overflow-hidden border border-line bg-surface">
-            <div className="relative h-20 overflow-hidden border-b border-line bg-raised">
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 bg-[linear-gradient(120deg,color-mix(in_oklab,var(--color-accent)_20%,transparent),transparent_60%,color-mix(in_oklab,var(--color-verified)_12%,transparent))]"
-              />
-              <div aria-hidden="true" className="hero-grid absolute inset-0 opacity-50" />
-            </div>
-
-            <div className="px-5 pb-6 sm:px-8 sm:pb-8">
-              <div className="relative">
-                <div className="absolute -top-10 left-0 z-10 sm:-top-12">
-                  {profile.avatar_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={profile.avatar_url}
-                      alt=""
-                      width={80}
-                      height={80}
-                      referrerPolicy="no-referrer"
-                      className="size-20 shrink-0 border-4 border-surface object-cover sm:size-24"
-                    />
-                  ) : (
-                    <span
-                      aria-hidden="true"
-                      className="grid size-20 shrink-0 place-items-center border-4 border-surface bg-accent/10 font-display text-3xl text-accent sm:size-24"
-                    >
-                      {getInitials(profile.display_name ?? profile.handle)}
-                    </span>
-                  )}
-                </div>
-
-                <div className="flex flex-col gap-4 pt-12 sm:pt-14 lg:flex-row lg:items-end lg:justify-between lg:gap-5 lg:pt-0 lg:pl-28">
-                  <div className="min-w-0">
-                    <p className="font-mono text-[10px] tracking-[0.14em] text-faint uppercase">
-                      {profile.handle ? `@${profile.handle}` : "Profile setup incomplete"}
-                    </p>
-                    <h1 className="mt-1 font-display text-3xl leading-tight break-words text-ink sm:text-4xl">
-                      {profile.display_name
-                        ? `Welcome back, ${profile.display_name}`
-                        : "Your work record"}
-                    </h1>
-                    <p className="mt-1 max-w-xl text-sm leading-6 text-muted">
-                      {profile.headline ||
-                        "Add a headline so recruiters know what kind of work you want to do."}
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap gap-2 lg:shrink-0 lg:pb-1">
-                    {profile.is_public && profile.handle ? (
-                      <Link
-                        href={`/${profile.handle}`}
-                        className="inline-flex min-h-10 items-center justify-center rounded-xs border border-line-strong px-4 py-2 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
-                      >
-                        View public profile
-                      </Link>
-                    ) : null}
-                    <Link
-                      href="/candidate/profile"
-                      className="inline-flex min-h-10 items-center justify-center rounded-xs bg-accent px-4 py-2 text-sm font-medium text-canvas transition-colors hover:bg-accent-soft"
-                    >
-                      Edit profile
-                    </Link>
-                  </div>
-                </div>
-              </div>
-
+          <WorkspaceProfileHero
+            className="mt-5"
+            avatarUrl={profile.avatar_url}
+            name={profile.display_name}
+            fallback={profile.handle}
+            eyebrow={profile.handle ? `@${profile.handle}` : "Profile setup incomplete"}
+            title={
+              profile.display_name ? `Welcome back, ${profile.display_name}` : "Your work record"
+            }
+            description={
+              profile.headline ||
+              "Add a headline so recruiters know what kind of work you want to do."
+            }
+            actions={
+              <>
+                {profile.is_public && profile.handle ? (
+                  <Link
+                    href={`/${profile.handle}`}
+                    className="inline-flex min-h-10 items-center justify-center rounded-xs border border-line-strong px-4 py-2 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
+                  >
+                    View public profile
+                  </Link>
+                ) : null}
+                <Link
+                  href="/candidate/profile"
+                  className="inline-flex min-h-10 items-center justify-center rounded-xs bg-accent px-4 py-2 text-sm font-medium text-canvas transition-colors hover:bg-accent-soft"
+                >
+                  Edit profile
+                </Link>
+              </>
+            }
+            footer={
               <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-line pt-5 text-sm">
                 <span
                   className={
@@ -179,8 +144,8 @@ export default async function CandidateDashboardPage({
                     : "Publish when your profile is ready to be discovered."}
                 </span>
               </div>
-            </div>
-          </div>
+            }
+          />
 
           {statusMessage ? (
             <p
