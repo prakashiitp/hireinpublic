@@ -232,6 +232,11 @@ export const roadmap = {
       status: "live",
     },
     {
+      title: "Meeting requests",
+      body: "Recruiters propose a time and agenda; a meeting is confirmed only after the candidate accepts it.",
+      status: "live",
+    },
+    {
       title: "Job listings",
       body: "Roles from teams hiring on evidence, matched to the records that fit them.",
       status: "soon",
@@ -256,7 +261,7 @@ export const principles = {
     },
     {
       title: "Meetings need consent.",
-      body: "Recruiters can reach out and propose a time, but a meeting is confirmed only when the candidate accepts.",
+      body: "Recruiters propose a time, but a meeting is confirmed only when the candidate accepts. Changing an accepted meeting sends it back for a fresh decision.",
     },
     {
       title: "No invented rankings.",

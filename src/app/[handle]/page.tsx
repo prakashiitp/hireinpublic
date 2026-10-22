@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 
 import { EvidenceSourceBadge } from "@/components/evidence/source-badge";
+import { MeetingPanel } from "@/components/meetings/meeting-panel";
 import { ProfileHeader } from "@/components/profile/profile-header";
 import { ProjectStatusBadge } from "@/components/projects/project-status-badge";
 import { ShortlistPanel } from "@/components/recruiter/shortlist-panel";
@@ -14,8 +15,9 @@ import {
   getPublicSkills,
   type PublicSkillEvidence,
 } from "@/lib/evidence/queries";
+import { getActiveMeetingWithHandle } from "@/lib/meetings/queries";
 import { formatPublishedDate, formatTrack, formatWebsiteLabel } from "@/lib/profile/format";
-import { getPublicProfile, getShortlistEntry } from "@/lib/profile/queries";
+import { getOwnProfile, getPublicProfile, getShortlistEntry } from "@/lib/profile/queries";
 import { getPublicProjects } from "@/lib/projects/queries";
 import { createClient } from "@/lib/supabase/server";
 import { getPublicTasks } from "@/lib/tasks/queries";
@@ -122,6 +124,10 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
   } = await supabase.auth.getUser();
 
   const shortlistEntry = user ? await getShortlistEntry(handle) : null;
+  const ownProfile = user ? await getOwnProfile() : null;
+  const activeMeeting = user ? await getActiveMeetingWithHandle(handle) : null;
+  const isOwnProfile = ownProfile?.handle === handle;
+  const displayName = profile.display_name ?? `@${handle}`;
   const evidenceBySkill = groupEvidenceBySkill(evidence);
 
   return (
@@ -135,6 +141,14 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
             displayName={profile.display_name ?? `@${handle}`}
             signedIn={Boolean(user)}
             entry={shortlistEntry}
+          />
+
+          <MeetingPanel
+            handle={handle}
+            displayName={displayName}
+            signedIn={Boolean(user)}
+            isOwnProfile={isOwnProfile}
+            active={activeMeeting}
           />
 
           {profile.bio ? (

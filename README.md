@@ -18,9 +18,10 @@ An evidence-backed professional record for early-career candidates and recruiter
   work arrangement, availability and location, sortable by newest or most evidence
 - Experience level and work arrangements (remote / hybrid / onsite) on profiles
 - A private recruiter shortlist with notes only the owning recruiter can read
+- Meeting requests where a recruiter proposes a time and only the candidate can
+  accept or decline; changing an accepted meeting requires a fresh response
 
-Streaks, focus-sharing, rankings, meetings, job listings and monetization are
-later phases.
+Streaks, focus-sharing, rankings, job listings and monetization are later phases.
 
 ## Requirements
 
@@ -85,6 +86,7 @@ Migrations live in `supabase/migrations/` and are applied in this order:
 5. `20261021150000_phase2_evidence.sql` — M4 Phase 2 evidence profile
 6. `20261021160000_tasks.sql` — M5 tasks and the public work log
 7. `20261021170000_recruiter_tooling.sql` — M6 experience level, work modes, evidence counts and the private recruiter shortlist
+8. `20261022100000_meetings.sql` — M7 meeting requests with candidate consent
 
 Rules:
 
@@ -93,9 +95,11 @@ Rules:
 - M4 expects M1–M3 to already be applied.
 - M5 expects M1–M4 to already be applied.
 - M6 expects M1–M5 to already be applied.
+- M7 expects M1–M6 to already be applied.
 - The Phase 2 application routes depend on M4, `/account/tasks` depends on M5,
-  and `/account/shortlist` plus the discovery filters depend on M6; they will
-  not work against a database that only has M1–M3.
+  `/account/shortlist` and the discovery filters depend on M6, and
+  `/account/meetings` plus the profile meeting panel depend on M7; they will not
+  work against a database that only has the earlier migrations.
 
 ### Applying with the script
 
@@ -131,9 +135,10 @@ run in a disposable development database:
 - `supabase/tests/m4_rls.sql` — run after M4
 - `supabase/tests/m5_rls.sql` — run after M5
 - `supabase/tests/m6_rls.sql` — run after M6
+- `supabase/tests/m7_rls.sql` — run after M7
 
 `m2_rls.sql` asserts the twelve-column M2 view, so it stops being valid once M4
-widens `public_profiles`. Everything else can be run against an M1–M6 database.
+widens `public_profiles`. Everything else can be run against an M1–M7 database.
 
 Run them as the `postgres` role, for example:
 
@@ -142,6 +147,7 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/m2_rls.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/m4_rls.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/m5_rls.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/m6_rls.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/m7_rls.sql
 ```
 
 They exercise the real `anon` and `authenticated` roles, RLS policies,
@@ -164,9 +170,19 @@ database. Use a disposable cluster or a separate development project instead.
 - Recruiter shortlist entries are private: RLS restricts every read and write to
   `recruiter_id = auth.uid()`, `anon` has no privileges at all, and the
   shortlisted candidate can never see the entry or its note.
+- Meetings are private to their two participants and are never public. A row is
+  created only as `proposed`; the database rejects any other insert state, and
+  only the candidate can move it to `accepted` or `declined`. Only `accepted`
+  means confirmed. A material edit to an accepted meeting is refused unless the
+  recruiter re-proposes it, which clears `responded_at` so consent is given
+  again. Cancelling is a status change; there is no `DELETE` grant.
+- `public.meeting_participants` gives each side only the other party's id,
+  handle, display name, headline, avatar and role. It is authenticated-only,
+  owner-owned (`security_invoker=false`) and filtered by `auth.uid()`, because
+  recruiters are usually not public.
 - "Most evidence" ordering is derived only from public projects, skills and
-  tasks. Shortlist entries, notes, payment and sponsorship never influence
-  ordering.
+  tasks. Shortlist entries, notes, meetings, payment and sponsorship never
+  influence ordering.
 - Column-level grants keep server-owned fields such as `source`, `role`,
   `completed_at` and `published_at` out of client writes.
 

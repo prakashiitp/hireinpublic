@@ -1,36 +1,37 @@
 # HireInPublic — Project Handoff
 
-Last updated: 2026-10-21  
+Last updated: 2026-10-22  
 Project location: `C:\Users\Prakash Kumar Jha\Desktop\hireinpublic`
 
 ## Current status
 
-Phases 2, 3 and the Phase 5 core recruiter tooling are implemented and verified
-locally. The application now covers signup, onboarding, candidate profiles,
-projects, skills, achievements, linked evidence, expanded public profile pages, a
-public work log with tasks, recruiter-first candidate discovery and a private
-recruiter shortlist with notes.
+Phases 2, 3, the Phase 5 core recruiter tooling and meeting requests with
+candidate consent are implemented and verified locally. The application now
+covers signup, onboarding, candidate profiles, projects, skills, achievements,
+linked evidence, expanded public profile pages, a public work log with tasks,
+recruiter-first candidate discovery, a private recruiter shortlist with notes and
+a consent-gated meeting request flow.
 
-- All application checks pass: `npm test` (7 files, 71 tests), `npm run typecheck`,
+- All application checks pass: `npm test` (8 files, 86 tests), `npm run typecheck`,
   `npm run lint`, `npm run format:check` and `npm run build`.
-- Migrations M1 through M6 apply cleanly to PostgreSQL 18.
-- M6 is re-runnable.
+- Migrations M1 through M7 apply cleanly to PostgreSQL 18.
+- M6 and M7 are re-runnable.
 - The M2 RLS suite passes against an M1–M3 database.
-- The M4 RLS/ACL/view suite passes against an M1–M6 database.
-- The M5 RLS/ACL/view suite passes against an M1–M6 database.
-- The new M6 shortlist/ACL/view suite passes against an M1–M6 database.
+- The M4, M5, M6 and M7 RLS/ACL/view suites pass against an M1–M7 database.
 - `scripts/apply-migrations.ps1` is ledger-driven and was verified end to end
-  (first run applied 7 migrations, second run skipped all 7).
-- **All seven migrations (M1–M6) are applied to the hosted Supabase project**
+  (first run applied 7 migrations, second run skipped all 7; M7 applied
+  separately afterwards).
+- **All eight migrations (M1–M7) are applied to the hosted Supabase project**
   `dzmwysryiuyifjdykgpu`, recorded in `supabase_migrations.schema_migrations`
-  (7 rows). Verified afterwards with psql (8 tables, 6 public views,
-  `public_profiles` at 18 columns with `security_invoker = false`,
-  `recruiter_shortlist` with RLS and 4 owner policies, `anon` denied) and with
-  PostgREST using the publishable key (views return `200`, shortlist returns
-  `401 / 42501`).
-- `npm run db:plan` now reports `0 pending, 7 already recorded`.
+  (8 rows). Verified afterwards with psql (9 tables, 7 public views,
+  `public_profiles` still at 18 columns with `security_invoker = false`,
+  `meetings` with RLS and 3 participant policies, no DELETE privilege,
+  `meeting_participants` owned by `postgres` with `security_invoker=false`) and
+  with PostgREST using the publishable key (`meetings` and
+  `meeting_participants` both return `401 / 42501` for anon).
+- `npm run db:plan` now reports `0 pending, 8 already recorded`.
 - Nothing has been deployed.
-- Focus sessions, streaks, ranked lists, meetings, jobs and monetization are not
+- Focus sessions, streaks, ranked lists, jobs and monetization are not
   implemented; they belong to later phases.
 
 ## Milestones
@@ -67,6 +68,52 @@ recruiter shortlist with notes.
    constraints and RLS, and an eighteen-column `public_profiles` view that adds
    the filters plus derived `project_count`, `skill_count`, `task_count` and
    `evidence_score`.
+
+7. **M7 — Meeting requests with candidate consent**
+   `20261022100000_meetings.sql`
+   `public.meeting_status` enum, the private `meetings` table, the
+   `guard_meeting()` consent triggers, participant-only RLS, client ACLs and the
+   authenticated `public.meeting_participants` projection.
+
+## M7 meeting requests implementation
+
+- **Consent in the schema** — a request can only be inserted as `proposed`.
+  `guard_meeting()` rejects any other insert state and rejects a non-null
+  `responded_at`, so no client can create a confirmed meeting.
+- **Only the candidate answers** — an update by the candidate may only set
+  `status` to `accepted`, `declined` or `cancelled`, and may not touch the
+  details. Only `accepted` means confirmed; `responded_at` is stamped by the
+  trigger.
+- **The recruiter proposes, never confirms** — an update by the recruiter may
+  only set `proposed` (new time) or `cancelled`. Attempting `accepted` raises
+  `42501`.
+- **Fresh consent on material change** — editing the title, agenda, start,
+  duration or link of an `accepted` meeting is refused unless the same update
+  sets it back to `proposed`, which clears `responded_at`.
+- **Closed is closed** — `declined` and `cancelled` cannot be accepted later or
+  cancelled twice; a recruiter must re-propose with a changed time, and then the
+  candidate answers again.
+- **No hard deletes** — cancelling is a status change. `authenticated` has no
+  `DELETE` grant and the table has no DELETE policy.
+- **Validation mirrors the database** — `src/lib/validation/meeting.ts` enforces
+  a 3–120 character single-line subject, a 1,000-character agenda, a start at
+  least five minutes and at most a year ahead, a 15–90 minute offered duration
+  (15-minute steps in SQL) and an https-only joining link.
+- **Time handling** — `starts_at` is a `timestamptz`. The form converts the
+  browser's local `datetime-local` value to an ISO instant before submitting, so
+  the server never guesses a timezone. Each participant sees the time on their
+  own clock, with a UTC fallback on first paint.
+- **Counterparty identity** — recruiters are usually private, so a candidate
+  cannot read their profile row. `public.meeting_participants` exposes only the
+  id, handle, display name, headline, avatar and role of people the caller shares
+  a meeting with. It is authenticated-only and filtered by `auth.uid()`.
+- **UI** — `/[handle]` has a propose-a-meeting panel (signed-out prompt, own
+  profile hidden, existing open request shown with its real status);
+  `/account/meetings` lists incoming and outgoing requests with accept, decline,
+  cancel and reschedule controls; `/account` links to it with an
+  awaiting-response badge.
+- **No ranking impact** — meetings are never public and never feed discovery
+  ordering or `evidence_score`.
 
 ## Phase 5 core implementation
 
@@ -170,52 +217,74 @@ recruiter shortlist with notes.
   unpublishing, while the public projection disappears.
 - Shortlist notes are never exposed by any view and never feed discovery,
   ordering or `evidence_score`.
-- M4, M5 and M6 each end with fail-closed assertions covering view shape, RLS,
+- `meetings` is participant-only: the select/update policy matches
+  `recruiter_id = auth.uid()` or the caller's own profile handle matching
+  `candidate_handle`; insert requires `recruiter_id = auth.uid()`. `anon` holds
+  no privilege, and there is no DELETE policy or grant.
+- The candidate is referenced by `candidate_handle` (FK to `profiles.handle`,
+  `on update cascade`), matching the shortlist, so a rename follows and an
+  unpublish keeps the record.
+- `guard_meeting()` is `security definer` with `set search_path = ''` so it can
+  resolve the candidate's profile id without widening the caller's reads. It
+  raises only static messages and is not executable by clients.
+- `public.meeting_participants` is owned by `postgres` with
+  `security_invoker = false` and filters on `auth.uid()`; M7 asserts the owner
+  can bypass RLS, the column list is exactly six columns and `anon` cannot read
+  it. No other public view references `meetings`.
+- Meetings never expose an email address, and the joining link is only shown to
+  the two participants.
+- M4, M5, M6 and M7 each end with fail-closed assertions covering view shape, RLS,
   policies, constraints, triggers and ACLs.
 
 ## Verification performed
 
-- `npm test` — 7 files, 71 tests passing.
+- `npm test` — 8 files, 86 tests passing (15 new meeting validation tests).
 - `npm run typecheck` — passed.
 - `npm run lint` — passed.
 - `npm run format:check` — passed.
 - `npm run build` — passed; routes include `/onboarding`, `/account/tasks`,
-  `/account/shortlist`, `/account/evidence`, `/account/profile`,
+  `/account/shortlist`, `/account/meetings`, `/account/evidence`, `/account/profile`,
   `/account/projects`, `/[handle]`, `/candidates` and `/sign-in`.
 - Disposable PostgreSQL 18 cluster (port 55433, throwaway data directory):
-  - M1 → M6 applied in order, with Supabase-compatible `auth` stubs.
-  - M6 re-run successfully (idempotent).
+  - M1 → M7 applied in order, with Supabase-compatible `auth` stubs.
+  - M6 and M7 re-run successfully (idempotent).
   - `supabase/tests/m2_rls.sql` passed against an M1–M3 database.
-  - `supabase/tests/m4_rls.sql` passed against an M1–M6 database.
-  - `supabase/tests/m5_rls.sql` passed against an M1–M6 database.
-  - `supabase/tests/m6_rls.sql` passed against an M1–M6 database: cross-recruiter
-    isolation, note length/format limits, unknown-handle FK rejection,
-    server-owned column denial, duplicate rejection, unpublish keeps the entry,
-    counts 2/2/1 and `evidence_score` 5.
+  - `supabase/tests/m4_rls.sql`, `m5_rls.sql` and `m6_rls.sql` passed against an
+    M1–M7 database.
+  - `supabase/tests/m7_rls.sql` passed against an M1–M7 database: proposal
+    lifecycle, past / far-future / bad-duration / bad-link / private / unknown /
+    self rejection, duplicate open slot, recruiter cannot accept, reschedule
+    clears the response, accept stamps `responded_at`, accepted cannot be
+    declined, unrelated-user isolation, six-column participant projection,
+    material edit of an accepted meeting requires re-proposal, no-op update
+    rejected, cancel is a status change, no `DELETE`, a closed slot is
+    re-requestable and anon is fully closed.
 - `scripts/apply-migrations.ps1` verified end to end: first run
-  `Applied 7, skipped 0`, second run `Applied 0, skipped 7`, with the M4/M5/M6
-  suites green in both runs.
+  `Applied 7, skipped 0`, second run `Applied 0, skipped 7`; the M7 migration was
+  then applied on its own (`Applied 1, skipped 7`) with the suites green.
 - `npm run db:plan` verified both without a credential (prints the plan, no
   database contact) and with one (read-only ledger check, `0 pending,
-7 already recorded`).
+8 already recorded`).
 - Hosted Supabase project, after `npm run db:apply`:
-  - Ledger has 7 rows; `db:plan` reports nothing pending.
-  - Tables: `achievements`, `profiles`, `projects`, `recruiter_shortlist`,
-    `reserved_handles`, `skill_evidence`, `skills`, `tasks`.
-  - Views: `public_achievements`, `public_profiles`, `public_projects`,
-    `public_skill_evidence`, `public_skills`, `public_tasks`.
-  - `public_profiles` has 18 columns in the expected order with
+  - Ledger has 8 rows; `db:plan` reports nothing pending.
+  - Tables: `achievements`, `meetings`, `profiles`, `projects`,
+    `recruiter_shortlist`, `reserved_handles`, `skill_evidence`, `skills`,
+    `tasks`.
+  - Views: `meeting_participants`, `public_achievements`, `public_profiles`,
+    `public_projects`, `public_skill_evidence`, `public_skills`, `public_tasks`.
+  - `public_profiles` still has 18 columns in the expected order with
     `security_invoker = false`.
-  - `recruiter_shortlist` has RLS enabled and four owner-only policies; `anon`
-    holds no privilege on it.
-  - PostgREST with the publishable key: the public views return `200`,
-    `recruiter_shortlist` returns `401` with code `42501`.
-  - Read-only preflight before applying: 1 auth user, 1 profile with no handle,
-    no reserved-handle collisions, no oversized text.
+  - `meetings` has RLS enabled (not forced), exactly three policies (SELECT,
+    INSERT and UPDATE, none DELETE), `anon` has no table privilege, and
+    `authenticated` can insert `starts_at` but not `status`, and can update
+    `status` but not `recruiter_id`.
+  - `meeting_participants` is owned by `postgres`, has
+    `{security_invoker=false}` and is not readable by `anon`.
+  - PostgREST with the publishable key: `meetings` returns `401` with code
+    `42501`, `meeting_participants` returns `401` with code `42501`.
 - Dev server smoke: `/`, `/candidates`,
   `/candidates?level=entry&mode=remote&sort=evidence` and `/sign-in` return
-  `200`; `/candidates` renders the empty state plus the Experience, Work
-  arrangement and Most evidence controls.
+  `200`; `/account/meetings` redirects to sign-in when signed out.
 
 ## Known limitations
 
@@ -223,7 +292,7 @@ recruiter shortlist with notes.
    auth user whose profile has no handle and is private, so `public_profiles`
    returns zero rows and `/candidates` and the landing showcase show their empty
    states. That is correct behaviour, not a bug.
-2. **The hosted schema was not exercised by the SQL suites.** The M4/M5/M6
+2. **The hosted schema was not exercised by the SQL suites.** The M4/M5/M6/M7
    suites insert temporary `auth.users` rows (rolled back) and are meant for a
    dedicated database, so they ran on the disposable cluster, not on the hosted
    project. The hosted project was verified structurally with psql and
@@ -243,10 +312,23 @@ recruiter shortlist with notes.
    the production dependency audit is clean.
 7. **Visual QA still recommended.** Automated checks pass, but browser-based
    visual and interaction QA has not been recorded.
+8. **Meeting requests have no notifications.** There is no email or push; a
+   candidate only sees a request on `/account/meetings` (the `/account` badge
+   shows the count). A production release needs a notification path.
+9. **Meetings have no calendar integration.** Times are stored as absolute
+   instants and each side sees them on their own clock, but there is no timezone
+   picker, no ICS export, no recurring meetings and no reminder. The joining link
+   is a plain https URL the recruiter supplies; the product does not host a call.
+10. **Meetings are not rate-limited.** The database blocks duplicate open slots
+    and validates the content, but a determined recruiter could still send many
+    requests to different times. Add a per-candidate cap before opening this up
+    publicly.
+11. **A candidate cannot counter-propose.** Declining and letting the recruiter
+    reschedule is the only flow today.
 
 ## Exact next steps
 
-1. **Smoke the flows on the hosted project** (all seven migrations are applied):
+1. **Smoke the flows on the hosted project** (all eight migrations are applied):
    sign up → onboarding (pick a handle) → profile save with experience level and
    work arrangements → add a project, skills/achievements and evidence → create
    a public task → confirm the profile appears at `/candidates` and that
@@ -254,11 +336,15 @@ recruiter shortlist with notes.
 2. **Exercise the recruiter side** with a second account: save a candidate from
    `/[handle]`, open `/account/shortlist`, edit the private note, then unpublish
    the candidate and confirm the entry survives but the profile link is gone.
-3. **Run the SQL suites on a disposable database** — not on the hosted project.
+3. **Exercise the meeting flow** with two accounts: propose a meeting from the
+   candidate's profile, confirm it appears as `proposed` on both
+   `/account/meetings` pages, accept it as the candidate, then reschedule it as
+   the recruiter and confirm it drops back to `proposed` with the confirmation
+   cleared.
+4. **Run the SQL suites on a disposable database** — not on the hosted project.
    `npm run db:apply:verify` against a throwaway cluster; `m2_rls.sql` only runs
    on a database stopped at M1–M3.
-4. **Commit and push** the Phase 5 core work when approved. Nothing has been
-   pushed or deployed yet.
-5. **Continue with the remaining later phases** — focus sessions, ranked lists,
-   meetings (confirmed only after candidate acceptance), jobs and monetization.
-   Payment and sponsorship must never influence discovery ordering.
+5. **Commit** the M7 work when approved. Nothing has been pushed or deployed yet.
+6. **Continue with the remaining later phases** — focus sessions, ranked lists,
+   jobs and monetization. Payment and sponsorship must never influence discovery
+   ordering.

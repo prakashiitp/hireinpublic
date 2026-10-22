@@ -1,5 +1,5 @@
 /**
- * Minimal database types for the M1–M6 foundation.
+ * Minimal database types for the M1–M7 foundation.
  *
  * This file mirrors the shape the Supabase CLI generates, so it can be replaced
  * later with:
@@ -7,8 +7,10 @@
  *
  * `public_profiles`, `public_projects`, `public_skills`, `public_achievements`,
  * `public_skill_evidence` and `public_tasks` are the only public read surfaces.
- * They intentionally expose allowlisted columns only. `recruiter_shortlist` is
- * private: it is readable only by its owning recruiter.
+ * They intentionally expose allowlisted columns only. `recruiter_shortlist` and
+ * `meetings` are private: they are readable only by their owning recruiter or
+ * their two participants. `meeting_participants` is an authenticated-only,
+ * caller-filtered projection of the other party in a meeting.
  */
 export type UserRole = "candidate" | "recruiter";
 
@@ -33,6 +35,12 @@ export type EvidenceSource = "self_reported" | "imported" | "verified";
 export type ExperienceLevel = "student" | "intern" | "entry" | "mid" | "senior";
 
 export type WorkMode = "remote" | "hybrid" | "onsite";
+
+/**
+ * `proposed` is a request, not a booking. Only `accepted` means confirmed, and
+ * only the candidate can produce it.
+ */
+export type MeetingStatus = "proposed" | "accepted" | "declined" | "cancelled";
 
 export type Database = {
   public: {
@@ -322,6 +330,51 @@ export type Database = {
         };
         Relationships: [];
       };
+      meetings: {
+        Row: {
+          id: string;
+          recruiter_id: string;
+          candidate_handle: string;
+          title: string;
+          agenda: string | null;
+          location_url: string | null;
+          starts_at: string;
+          duration_minutes: number;
+          status: MeetingStatus;
+          responded_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          recruiter_id: string;
+          candidate_handle: string;
+          title: string;
+          agenda?: string | null;
+          location_url?: string | null;
+          starts_at: string;
+          duration_minutes?: number;
+          status?: MeetingStatus;
+          responded_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          recruiter_id?: string;
+          candidate_handle?: string;
+          title?: string;
+          agenda?: string | null;
+          location_url?: string | null;
+          starts_at?: string;
+          duration_minutes?: number;
+          status?: MeetingStatus;
+          responded_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       public_profiles: {
@@ -419,6 +472,17 @@ export type Database = {
         };
         Relationships: [];
       };
+      meeting_participants: {
+        Row: {
+          id: string;
+          handle: string | null;
+          display_name: string | null;
+          headline: string | null;
+          avatar_url: string | null;
+          role: UserRole;
+        };
+        Relationships: [];
+      };
     };
     Functions: {
       [_ in never]: never;
@@ -431,6 +495,7 @@ export type Database = {
       task_status: TaskStatus;
       evidence_source: EvidenceSource;
       experience_level: ExperienceLevel;
+      meeting_status: MeetingStatus;
     };
     CompositeTypes: {
       [_ in never]: never;

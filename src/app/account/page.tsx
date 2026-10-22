@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 
 import { signOut } from "@/app/auth/actions";
 import { Eyebrow } from "@/components/ui/eyebrow";
+import { getMeetingCounts } from "@/lib/meetings/queries";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -45,6 +46,7 @@ export default async function AccountPage({
   const parameters = await searchParams;
   const statusValue = Array.isArray(parameters.status) ? parameters.status[0] : parameters.status;
   const statusMessage = statusValue ? statusMessages[statusValue] : undefined;
+  const meetingCounts = await getMeetingCounts();
 
   return (
     <section className="border-b border-line">
@@ -133,6 +135,18 @@ export default async function AccountPage({
               className="inline-flex min-h-11 items-center justify-center rounded-xs border border-line-strong px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
             >
               My shortlist
+            </Link>
+
+            <Link
+              href="/account/meetings"
+              className="inline-flex min-h-11 items-center justify-center rounded-xs border border-line-strong px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
+            >
+              Meetings
+              {meetingCounts.awaitingResponse > 0 ? (
+                <span className="ml-2 inline-flex min-w-5 items-center justify-center rounded-full bg-accent px-1.5 py-0.5 font-mono text-[10px] text-canvas">
+                  {meetingCounts.awaitingResponse}
+                </span>
+              ) : null}
             </Link>
 
             <Link
