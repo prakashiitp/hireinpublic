@@ -21,11 +21,11 @@ export function ShortlistPanel({
 }) {
   if (!signedIn) {
     return (
-      <aside className="border border-line bg-surface p-5 sm:p-6">
+      <aside className="card">
         <p className="font-mono text-[10px] tracking-[0.14em] text-faint uppercase">
           For recruiters
         </p>
-        <p className="mt-3 max-w-lg text-sm leading-7 text-muted">
+        <p className="mt-3 max-w-lg text-sm leading-6 text-muted">
           <Link
             href="/sign-in"
             className="text-ink underline-offset-4 transition-colors hover:text-accent hover:underline"
@@ -40,13 +40,13 @@ export function ShortlistPanel({
   }
 
   return (
-    <aside className="border border-line bg-surface p-5 sm:p-6">
+    <aside className="card">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="font-mono text-[10px] tracking-[0.14em] text-faint uppercase">
             Your shortlist
           </p>
-          <p className="mt-3 max-w-lg text-sm leading-7 text-muted">
+          <p className="mt-3 max-w-lg text-sm leading-6 text-muted">
             {entry
               ? `${displayName} is saved to your shortlist.`
               : `Save ${displayName} to your private shortlist to come back to later.`}

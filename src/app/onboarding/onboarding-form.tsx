@@ -77,8 +77,8 @@ export function OnboardingForm({ profile }: { profile: OwnProfile }) {
   }
 
   return (
-    <div className="mt-10 space-y-10">
-      <form action={formAction} className="space-y-8">
+    <div className="mt-10 space-y-4">
+      <form action={formAction} className="space-y-5">
         {state.message ? (
           <p
             role={state.status === "error" ? "alert" : "status"}
@@ -92,7 +92,7 @@ export function OnboardingForm({ profile }: { profile: OwnProfile }) {
           </p>
         ) : null}
 
-        <div className="grid gap-6 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="onboarding-handle" className={labelClass}>
               Handle <span className="text-accent">*</span>
@@ -167,7 +167,7 @@ export function OnboardingForm({ profile }: { profile: OwnProfile }) {
           <FieldError id="onboarding-headline-error" message={state.fieldErrors?.headline} />
         </div>
 
-        <div className="grid gap-6 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="onboarding-track" className={labelClass}>
               Primary track
@@ -307,7 +307,7 @@ export function OnboardingForm({ profile }: { profile: OwnProfile }) {
           <button
             type="submit"
             disabled={isPending}
-            className="inline-flex min-h-11 items-center justify-center rounded-xs bg-accent px-5 py-3 text-sm font-medium text-canvas transition-colors hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-60"
+            className="button-primary disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isPending ? "Saving…" : "Finish setup"}
           </button>

@@ -90,9 +90,9 @@ html[data-theme="light"] {
 @layer components {
   .shell {
     width: 100%;
-    max-width: 1240px;
+    max-width: 1200px;
     margin-inline: auto;
-    padding-inline: 1.25rem;
+    padding-inline: 1rem;
   }
 
   @media (min-width: 640px) {
@@ -108,9 +108,107 @@ html[data-theme="light"] {
   }
 
   .hero-title {
-    font-size: clamp(3rem, 6vw, 5.5rem);
-    line-height: 0.94;
-    letter-spacing: -0.045em;
+    font-size: clamp(2.5rem, 5vw, 4.25rem);
+    line-height: 0.98;
+    letter-spacing: -0.035em;
+  }
+
+  /*
+   * Shared type and surface scale. These keep the editorial serif identity
+   * while replacing the oversized, page-specific headings and loose spacing
+   * that used to vary between screens.
+   */
+  .page-title {
+    @apply font-display text-3xl leading-[1.08] tracking-[-0.025em] text-balance text-ink sm:text-4xl;
+  }
+
+  .page-lede {
+    @apply mt-3 max-w-2xl text-sm leading-6 text-pretty text-muted sm:text-[15px] sm:leading-7;
+  }
+
+  .section-title {
+    @apply font-display text-xl leading-snug tracking-[-0.015em] text-ink sm:text-2xl;
+  }
+
+  .card-title {
+    @apply font-display text-lg leading-snug tracking-[-0.01em] text-ink sm:text-xl;
+  }
+
+  .meta-label {
+    @apply font-mono text-[10px] leading-5 tracking-[0.14em] text-faint uppercase;
+  }
+
+  .meta-text {
+    @apply text-xs leading-5 text-muted;
+  }
+
+  .card {
+    @apply border border-line bg-surface p-4 sm:p-5;
+  }
+
+  .card-raised {
+    @apply border border-line bg-raised p-4;
+  }
+
+  .card-spacious {
+    @apply border border-line bg-surface p-5 sm:p-6;
+  }
+
+  .field-label {
+    @apply font-mono text-[10px] leading-5 tracking-[0.14em] text-faint uppercase;
+  }
+
+  .label {
+    @apply block text-sm font-medium text-ink;
+  }
+
+  .field,
+  .field-canvas {
+    @apply mt-1.5 w-full rounded-xs border border-line-strong bg-surface px-3 py-2 text-sm text-ink transition-colors outline-none placeholder:text-faint focus:border-accent disabled:opacity-60;
+  }
+
+  .field-canvas {
+    @apply bg-canvas;
+  }
+
+  .field-hint {
+    @apply mt-1.5 text-xs leading-5 text-muted;
+  }
+
+  .field-error {
+    @apply mt-1.5 text-xs text-accent;
+  }
+
+  .button-primary {
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-xs bg-accent px-4 py-2 text-sm font-medium text-canvas transition-colors hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .button-secondary {
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-xs border border-line-strong px-4 py-2 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .button-compact {
+    @apply inline-flex min-h-8 items-center justify-center gap-1.5 rounded-xs border border-line-strong px-2.5 py-1 text-xs font-medium text-ink transition-colors hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .button-primary-compact {
+    @apply inline-flex min-h-8 items-center justify-center gap-1.5 rounded-xs bg-accent px-2.5 py-1 text-xs font-medium text-canvas transition-colors hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .button-danger {
+    @apply inline-flex min-h-8 items-center justify-center gap-1.5 rounded-xs border border-accent/50 px-2.5 py-1 text-xs font-medium text-accent transition-colors hover:bg-accent/10 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .status-success {
+    @apply border border-verified/40 bg-verified/10 px-3 py-2 text-sm leading-5 text-ink;
+  }
+
+  .status-error {
+    @apply border border-accent/40 bg-accent/10 px-3 py-2 text-sm leading-5 text-ink;
+  }
+
+  .status-neutral {
+    @apply border border-line-strong bg-raised px-3 py-2 text-sm leading-5 text-muted;
   }
 }
 

@@ -106,20 +106,15 @@ export default async function EvidencePage({
   if (!profile) {
     return (
       <section className="border-b border-line">
-        <div className="shell py-20">
+        <div className="shell py-10">
           <div className="max-w-2xl">
             <Eyebrow>Evidence</Eyebrow>
-            <h1 className="mt-6 font-display text-4xl leading-tight text-ink sm:text-5xl">
-              Profile unavailable
-            </h1>
-            <p className="mt-5 text-base leading-7 text-muted">
+            <h1 className="page-title mt-6">Profile unavailable</h1>
+            <p className="mt-5 text-sm leading-6 text-muted">
               Your account is signed in, but its profile row could not be loaded. Sign out and sign
               back in, or contact support if this continues.
             </p>
-            <Link
-              href="/candidate"
-              className="mt-8 inline-flex min-h-11 items-center justify-center rounded-xs border border-line-strong px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
-            >
+            <Link href="/candidate" className="button-secondary mt-8">
               Back to account
             </Link>
           </div>
@@ -130,14 +125,12 @@ export default async function EvidencePage({
 
   return (
     <section className="border-b border-line">
-      <div className="shell py-16 sm:py-20">
-        <div className="flex flex-wrap items-start justify-between gap-6">
+      <div className="shell py-8 sm:py-10">
+        <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-3xl">
             <Eyebrow>Work evidence</Eyebrow>
-            <h1 className="mt-6 font-display text-4xl leading-tight text-ink sm:text-5xl">
-              Skills and achievements
-            </h1>
-            <p className="mt-5 text-base leading-7 text-muted">
+            <h1 className="page-title mt-6">Skills and achievements</h1>
+            <p className="mt-5 text-sm leading-6 text-muted">
               Add the skills you can demonstrate, then link each one to a project or achievement.
               Public evidence appears on your profile only while the profile itself is published.
             </p>
@@ -145,18 +138,12 @@ export default async function EvidencePage({
 
           <div className="flex flex-wrap gap-3">
             {profile.is_public && profile.handle ? (
-              <Link
-                href={`/${profile.handle}`}
-                className="inline-flex min-h-11 items-center justify-center rounded-xs border border-line-strong px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
-              >
+              <Link href={`/${profile.handle}`} className="button-secondary">
                 View public profile
               </Link>
             ) : null}
 
-            <Link
-              href="/candidate"
-              className="inline-flex min-h-11 items-center justify-center rounded-xs border border-line-strong px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
-            >
+            <Link href="/candidate" className="button-secondary">
               Back to account
             </Link>
           </div>
@@ -187,11 +174,8 @@ export default async function EvidencePage({
           </p>
         ) : null}
 
-        <div className="mt-10 grid gap-6 lg:grid-cols-2 lg:items-start">
-          <section
-            aria-labelledby="new-skill-heading"
-            className="border border-line bg-surface p-6"
-          >
+        <div className="mt-10 grid gap-4 lg:grid-cols-2 lg:items-start">
+          <section aria-labelledby="new-skill-heading" className="card">
             <h2 id="new-skill-heading" className="text-xl font-medium text-ink">
               Add a skill
             </h2>
@@ -203,10 +187,7 @@ export default async function EvidencePage({
             </div>
           </section>
 
-          <section
-            aria-labelledby="new-achievement-heading"
-            className="border border-line bg-surface p-6"
-          >
+          <section aria-labelledby="new-achievement-heading" className="card">
             <h2 id="new-achievement-heading" className="text-xl font-medium text-ink">
               Add an achievement
             </h2>
@@ -230,7 +211,7 @@ export default async function EvidencePage({
           </div>
 
           {skills.length === 0 ? (
-            <p className="mt-5 border border-line bg-surface p-5 text-sm leading-6 text-muted">
+            <p className="card mt-5 text-sm leading-6 text-muted">
               No skills yet. Add one above, then link the work that supports it.
             </p>
           ) : (
@@ -241,17 +222,11 @@ export default async function EvidencePage({
                   (selection?.projectIds.size ?? 0) + (selection?.achievementIds.size ?? 0);
 
                 return (
-                  <article
-                    key={skill.id}
-                    id={`skill-${skill.id}`}
-                    className="scroll-mt-24 border border-line bg-surface p-5 sm:p-6"
-                  >
+                  <article key={skill.id} id={`skill-${skill.id}`} className="card scroll-mt-24">
                     <div className="flex flex-wrap items-start justify-between gap-4">
                       <div>
                         <div className="flex flex-wrap items-center gap-3">
-                          <h3 className="font-display text-2xl leading-snug text-ink">
-                            {skill.name}
-                          </h3>
+                          <h3 className="card-title">{skill.name}</h3>
                           <EvidenceSourceBadge source={skill.source} />
                         </div>
                         <p className="mt-2 text-xs text-muted">
@@ -268,10 +243,7 @@ export default async function EvidencePage({
                             name="isPublic"
                             value={skill.is_public ? "false" : "true"}
                           />
-                          <button
-                            type="submit"
-                            className="inline-flex min-h-9 items-center justify-center rounded-xs border border-line-strong px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-accent hover:text-accent"
-                          >
+                          <button type="submit" className="button-compact">
                             {skill.is_public ? "Make private" : "Make public"}
                           </button>
                         </form>
@@ -365,10 +337,7 @@ export default async function EvidencePage({
                         </div>
 
                         <div className="mt-4 flex flex-wrap items-center gap-4">
-                          <button
-                            type="submit"
-                            className="inline-flex min-h-9 items-center justify-center rounded-xs bg-accent px-4 py-2 text-xs font-medium text-canvas transition-colors hover:bg-accent-soft"
-                          >
+                          <button type="submit" className="button-primary-compact">
                             Save evidence
                           </button>
                           <p className="text-xs leading-5 text-muted">
@@ -395,7 +364,7 @@ export default async function EvidencePage({
           </div>
 
           {achievements.length === 0 ? (
-            <p className="mt-5 border border-line bg-surface p-5 text-sm leading-6 text-muted">
+            <p className="card mt-5 text-sm leading-6 text-muted">
               No achievements yet. Add one above to give your skills more evidence.
             </p>
           ) : (
@@ -404,16 +373,11 @@ export default async function EvidencePage({
                 const issued = formatPublishedDate(achievement.issued_on);
 
                 return (
-                  <article
-                    key={achievement.id}
-                    className="border border-line bg-surface p-5 sm:p-6"
-                  >
+                  <article key={achievement.id} className="card">
                     <div className="flex flex-wrap items-start justify-between gap-4">
                       <div>
                         <div className="flex flex-wrap items-center gap-3">
-                          <h3 className="font-display text-2xl leading-snug text-ink">
-                            {achievement.title}
-                          </h3>
+                          <h3 className="card-title">{achievement.title}</h3>
                           <EvidenceSourceBadge source={achievement.source} />
                         </div>
                         <p className="mt-2 text-xs text-muted">
@@ -432,10 +396,7 @@ export default async function EvidencePage({
                             name="isPublic"
                             value={achievement.is_public ? "false" : "true"}
                           />
-                          <button
-                            type="submit"
-                            className="inline-flex min-h-9 items-center justify-center rounded-xs border border-line-strong px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-accent hover:text-accent"
-                          >
+                          <button type="submit" className="button-compact">
                             {achievement.is_public ? "Make private" : "Make public"}
                           </button>
                         </form>

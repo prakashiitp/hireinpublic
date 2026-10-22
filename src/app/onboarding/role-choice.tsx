@@ -28,7 +28,7 @@ export function RoleChoice({
   emailIdentity: boolean;
 }) {
   return (
-    <div className="mt-10 space-y-6">
+    <div className="mt-10 space-y-4">
       <p className="border border-line bg-surface px-4 py-3 text-sm leading-6 text-muted">
         Your account type is permanent. It decides which workspace, routes and permissions you get,
         so choose carefully.
@@ -61,7 +61,7 @@ export function RoleChoice({
             <input type="hidden" name="role" value={role} />
 
             <div className="flex items-center justify-between gap-3">
-              <h2 className="font-display text-2xl text-ink">{roleLabels[role]}</h2>
+              <h2 className="section-title">{roleLabels[role]}</h2>
               {suggested === role ? (
                 <span className="border border-accent/40 bg-accent/10 px-2 py-1 text-[11px] font-medium tracking-[0.12em] text-accent uppercase">
                   Suggested

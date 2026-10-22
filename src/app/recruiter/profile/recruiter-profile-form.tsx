@@ -38,7 +38,7 @@ export function RecruiterProfileForm({ profile }: { profile: OwnProfile }) {
   const errors: RecruiterFieldErrors = state.fieldErrors ?? {};
 
   return (
-    <form action={formAction} className="mt-8 space-y-8">
+    <form action={formAction} className="mt-8 space-y-5">
       {state.message ? (
         <p
           role={state.status === "error" ? "alert" : "status"}
@@ -52,7 +52,7 @@ export function RecruiterProfileForm({ profile }: { profile: OwnProfile }) {
         </p>
       ) : null}
 
-      <div className="grid gap-6 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="recruiter-profile-handle" className={labelClass}>
             Handle <span className="text-accent">*</span>
@@ -199,11 +199,7 @@ export function RecruiterProfileForm({ profile }: { profile: OwnProfile }) {
         <FieldError id="recruiter-profile-bio-error" message={errors.bio} />
       </div>
 
-      <button
-        type="submit"
-        disabled={isPending}
-        className="inline-flex min-h-11 items-center justify-center rounded-xs bg-accent px-5 py-3 text-sm font-medium text-canvas transition-colors hover:bg-accent-soft disabled:opacity-60"
-      >
+      <button type="submit" disabled={isPending} className="button-primary disabled:opacity-60">
         {isPending ? "Saving…" : "Save recruiter profile"}
       </button>
     </form>

@@ -59,14 +59,12 @@ export default async function ProjectsPage({
 
   return (
     <section className="border-b border-line">
-      <div className="shell py-16 sm:py-20">
-        <div className="flex flex-wrap items-start justify-between gap-6">
+      <div className="shell py-8 sm:py-10">
+        <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-2xl">
             <Eyebrow>Work record</Eyebrow>
-            <h1 className="mt-6 font-display text-4xl leading-tight text-ink sm:text-5xl">
-              Projects
-            </h1>
-            <p className="mt-5 text-base leading-7 text-muted">
+            <h1 className="page-title mt-6">Projects</h1>
+            <p className="mt-5 text-sm leading-6 text-muted">
               Add the work you want recruiters to inspect. A project can stay private while you
               draft it, then appear on your public profile when you are ready.
             </p>
@@ -74,18 +72,12 @@ export default async function ProjectsPage({
 
           <div className="flex flex-wrap gap-3">
             {profile?.is_public && profile.handle ? (
-              <Link
-                href={`/${profile.handle}`}
-                className="inline-flex min-h-11 items-center justify-center rounded-xs border border-line-strong px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
-              >
+              <Link href={`/${profile.handle}`} className="button-secondary">
                 View public profile
               </Link>
             ) : null}
 
-            <Link
-              href="/candidate"
-              className="inline-flex min-h-11 items-center justify-center rounded-xs border border-line-strong px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
-            >
+            <Link href="/candidate" className="button-secondary">
               Back to account
             </Link>
           </div>
@@ -117,10 +109,7 @@ export default async function ProjectsPage({
         ) : null}
 
         <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-start">
-          <section
-            aria-labelledby="new-project-heading"
-            className="border border-line bg-surface p-6"
-          >
+          <section aria-labelledby="new-project-heading" className="card">
             <h2 id="new-project-heading" className="text-xl font-medium text-ink">
               New project
             </h2>
@@ -157,13 +146,13 @@ export default async function ProjectsPage({
             </div>
 
             {projects.length === 0 ? (
-              <p className="mt-6 border border-line bg-surface p-5 text-sm leading-6 text-muted">
+              <p className="card mt-6 text-sm leading-6 text-muted">
                 No projects yet. Add one to start building your work record.
               </p>
             ) : (
               <div className="mt-6 space-y-4">
                 {projects.map((project) => (
-                  <article key={project.id} className="border border-line bg-surface p-5">
+                  <article key={project.id} className="card">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <h3 className="font-display text-xl leading-snug text-ink">
                         {project.title}

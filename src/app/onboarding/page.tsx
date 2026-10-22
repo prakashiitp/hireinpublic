@@ -46,20 +46,15 @@ export default async function OnboardingPage({
   if (!profile) {
     return (
       <section className="border-b border-line">
-        <div className="shell py-20">
+        <div className="shell py-10">
           <div className="max-w-2xl">
             <Eyebrow>Account setup</Eyebrow>
-            <h1 className="mt-6 font-display text-4xl leading-tight text-ink sm:text-5xl">
-              Profile unavailable
-            </h1>
-            <p className="mt-5 text-base leading-7 text-muted">
+            <h1 className="page-title mt-6">Profile unavailable</h1>
+            <p className="mt-5 text-sm leading-6 text-muted">
               Your account is signed in, but its profile row could not be loaded. Sign out and sign
               back in, or contact support if this continues.
             </p>
-            <Link
-              href="/"
-              className="mt-8 inline-flex min-h-11 items-center justify-center rounded-xs border border-line-strong px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
-            >
+            <Link href="/" className="button-secondary mt-8">
               Back to home
             </Link>
           </div>
@@ -90,7 +85,7 @@ export default async function OnboardingPage({
 
   return (
     <section className="border-b border-line">
-      <div className="shell py-16 sm:py-20">
+      <div className="shell py-8 sm:py-10">
         <div className="max-w-3xl">
           <Eyebrow>
             {profile.role_selected_at === null
@@ -99,10 +94,8 @@ export default async function OnboardingPage({
                 ? "Recruiter setup"
                 : "Candidate setup"}
           </Eyebrow>
-          <h1 className="mt-6 font-display text-4xl leading-tight text-ink sm:text-5xl">
-            {heading}
-          </h1>
-          <p className="mt-5 text-base leading-7 text-muted">{intro}</p>
+          <h1 className="page-title mt-6">{heading}</h1>
+          <p className="mt-5 text-sm leading-6 text-muted">{intro}</p>
 
           {errorMessage ? (
             <p

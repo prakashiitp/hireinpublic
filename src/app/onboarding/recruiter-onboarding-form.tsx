@@ -39,7 +39,7 @@ export function RecruiterOnboardingForm({ profile }: { profile: OwnProfile }) {
   const errors: RecruiterFieldErrors = state.fieldErrors ?? {};
 
   return (
-    <form action={formAction} className="mt-10 space-y-8">
+    <form action={formAction} className="mt-10 space-y-5">
       {state.message ? (
         <p
           role={state.status === "error" ? "alert" : "status"}
@@ -49,7 +49,7 @@ export function RecruiterOnboardingForm({ profile }: { profile: OwnProfile }) {
         </p>
       ) : null}
 
-      <div className="grid gap-6 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="recruiter-handle" className={labelClass}>
             Handle <span className="text-accent">*</span>

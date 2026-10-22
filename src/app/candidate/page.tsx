@@ -25,10 +25,10 @@ function first(value: string | string[] | undefined): string | undefined {
 
 function Metric({ label, value, hint }: { label: string; value: string | number; hint?: string }) {
   return (
-    <div className="border border-line bg-surface p-5">
-      <p className="font-mono text-[10px] tracking-[0.14em] text-faint uppercase">{label}</p>
-      <p className="mt-2 font-display text-3xl leading-none text-ink">{value}</p>
-      {hint ? <p className="mt-2 text-xs leading-5 text-muted">{hint}</p> : null}
+    <div className="card">
+      <p className="meta-label">{label}</p>
+      <p className="mt-1.5 font-display text-2xl leading-none text-ink">{value}</p>
+      {hint ? <p className="mt-1.5 text-xs leading-5 text-muted">{hint}</p> : null}
     </div>
   );
 }
@@ -47,9 +47,9 @@ function ActionCard({
   return (
     <Link
       href={href}
-      className="group flex items-start gap-4 border border-line bg-raised p-4 transition-colors hover:border-accent"
+      className="group flex items-start gap-3 border border-line bg-raised p-3.5 transition-colors hover:border-accent"
     >
-      <span className="grid size-10 shrink-0 place-items-center border border-line-strong bg-surface text-faint transition-colors group-hover:text-accent">
+      <span className="grid size-9 shrink-0 place-items-center border border-line-strong bg-surface text-faint transition-colors group-hover:text-accent">
         {icon}
       </span>
       <span className="min-w-0 flex-1">
@@ -60,7 +60,7 @@ function ActionCard({
             className="size-4 shrink-0 text-faint transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent"
           />
         </span>
-        <span className="mt-1 block text-xs leading-5 text-muted">{description}</span>
+        <span className="mt-0.5 block text-xs leading-5 text-muted">{description}</span>
       </span>
     </Link>
   );
@@ -92,12 +92,12 @@ export default async function CandidateDashboardPage({
 
   return (
     <section className="border-b border-line">
-      <div className="shell py-10 sm:py-14">
+      <div className="shell py-6 sm:py-8">
         <div className="mx-auto max-w-6xl">
           <Eyebrow>Candidate workspace</Eyebrow>
 
           <WorkspaceProfileHero
-            className="mt-5"
+            className="mt-4"
             avatarUrl={profile.avatar_url}
             name={profile.display_name}
             fallback={profile.handle}
@@ -112,23 +112,17 @@ export default async function CandidateDashboardPage({
             actions={
               <>
                 {profile.is_public && profile.handle ? (
-                  <Link
-                    href={`/${profile.handle}`}
-                    className="inline-flex min-h-10 items-center justify-center rounded-xs border border-line-strong px-4 py-2 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
-                  >
+                  <Link href={`/${profile.handle}`} className="button-secondary">
                     View public profile
                   </Link>
                 ) : null}
-                <Link
-                  href="/candidate/profile"
-                  className="inline-flex min-h-10 items-center justify-center rounded-xs bg-accent px-4 py-2 text-sm font-medium text-canvas transition-colors hover:bg-accent-soft"
-                >
+                <Link href="/candidate/profile" className="button-primary">
                   Edit profile
                 </Link>
               </>
             }
             footer={
-              <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-line pt-5 text-sm">
+              <div className="mt-4 flex flex-wrap items-center gap-2.5 border-t border-line pt-4 text-sm">
                 <span
                   className={
                     profile.is_public
@@ -148,15 +142,12 @@ export default async function CandidateDashboardPage({
           />
 
           {statusMessage ? (
-            <p
-              role="status"
-              className="mt-6 border border-verified/40 bg-verified/10 px-4 py-3 text-sm text-ink"
-            >
+            <p role="status" className="status-success mt-4">
               {statusMessage}
             </p>
           ) : null}
 
-          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Metric
               label="Public profile"
               value={profile.is_public ? "Live" : "Draft"}
@@ -183,25 +174,23 @@ export default async function CandidateDashboardPage({
             />
           </div>
 
-          <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
-            <div className="space-y-6">
-              <section className="border border-line bg-surface p-6 sm:p-8">
+          <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
+            <div className="space-y-4">
+              <section className="card">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
-                    <p className="font-mono text-[10px] tracking-[0.14em] text-faint uppercase">
-                      Profile strength
-                    </p>
-                    <h2 className="mt-2 font-display text-2xl text-ink">
+                    <p className="meta-label">Profile strength</p>
+                    <h2 className="section-title mt-1">
                       {completed === checklist.length
                         ? "Your profile is complete"
                         : "Keep building"}
                     </h2>
                   </div>
-                  <span className="font-display text-3xl text-ink">{progress}%</span>
+                  <span className="font-display text-2xl text-ink">{progress}%</span>
                 </div>
 
                 <div
-                  className="mt-4 h-2 overflow-hidden bg-raised"
+                  className="mt-3 h-1.5 overflow-hidden bg-raised"
                   role="progressbar"
                   aria-valuenow={progress}
                   aria-valuemin={0}
@@ -211,7 +200,7 @@ export default async function CandidateDashboardPage({
                   <div className="h-full bg-accent" style={{ width: `${progress}%` }} />
                 </div>
 
-                <ul className="mt-5 grid gap-2 text-sm leading-6 sm:grid-cols-2">
+                <ul className="mt-4 grid gap-1.5 text-sm leading-5 sm:grid-cols-2">
                   {[
                     ["Name and handle", Boolean(profile.handle && profile.display_name)],
                     ["Headline", Boolean(profile.headline)],
@@ -237,22 +226,19 @@ export default async function CandidateDashboardPage({
                   ))}
                 </ul>
 
-                <Link
-                  href="/candidate/profile"
-                  className="mt-6 inline-flex min-h-10 items-center justify-center rounded-xs border border-line-strong px-4 py-2 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
-                >
+                <Link href="/candidate/profile" className="button-secondary mt-5">
                   Finish your profile
                 </Link>
               </section>
 
-              <section className="border border-line bg-surface p-6 sm:p-8">
-                <h2 className="font-display text-2xl text-ink">Build your evidence</h2>
-                <p className="mt-2 text-sm leading-7 text-muted">
+              <section className="card">
+                <h2 className="section-title">Build your evidence</h2>
+                <p className="mt-1.5 text-sm leading-6 text-muted">
                   Strong profiles connect skills to real work. Add a project, attach evidence, then
                   keep the work log current.
                 </p>
 
-                <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
                   <ActionCard
                     href="/candidate/projects"
                     icon={<FolderGit2 aria-hidden="true" className="size-4" />}
@@ -281,33 +267,30 @@ export default async function CandidateDashboardPage({
               </section>
             </div>
 
-            <aside className="space-y-6 lg:sticky lg:top-24">
-              <section className="border border-line bg-surface p-6">
+            <aside className="space-y-4 lg:sticky lg:top-20">
+              <section className="card">
                 <div className="flex items-center justify-between gap-3">
-                  <h2 className="font-display text-2xl text-ink">Meetings</h2>
+                  <h2 className="section-title">Meetings</h2>
                   <BookOpen aria-hidden="true" className="size-4 text-faint" />
                 </div>
-                <dl className="mt-4 divide-y divide-line text-sm">
-                  <div className="flex items-center justify-between gap-4 py-3">
+                <dl className="mt-3 divide-y divide-line text-sm">
+                  <div className="flex items-center justify-between gap-4 py-2.5">
                     <dt className="text-muted">Awaiting your response</dt>
                     <dd className="font-medium text-ink">{meetings.awaitingResponse}</dd>
                   </div>
-                  <div className="flex items-center justify-between gap-4 py-3">
+                  <div className="flex items-center justify-between gap-4 py-2.5">
                     <dt className="text-muted">Upcoming confirmed</dt>
                     <dd className="font-medium text-ink">{meetings.acceptedUpcoming}</dd>
                   </div>
                 </dl>
-                <Link
-                  href="/candidate/meetings"
-                  className="mt-4 inline-flex min-h-10 w-full items-center justify-center rounded-xs border border-line-strong px-4 py-2 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
-                >
+                <Link href="/candidate/meetings" className="button-secondary mt-3 w-full">
                   Manage meetings
                 </Link>
               </section>
 
-              <section className="border border-line bg-raised p-5">
+              <section className="card-raised">
                 <p className="text-sm font-medium text-ink">How discovery works</p>
-                <p className="mt-2 text-xs leading-5 text-muted">
+                <p className="mt-1.5 text-xs leading-5 text-muted">
                   Recruiters see only public projects, public skills, public work updates and the
                   fields you publish. Drafts and private evidence stay out of discovery.
                 </p>

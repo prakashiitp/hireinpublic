@@ -5,7 +5,7 @@ import { footer } from "@/content/landing";
 export function SiteFooter() {
   return (
     <footer className="border-t border-line">
-      <div className="shell grid gap-12 py-14 lg:grid-cols-[1.2fr_2fr] lg:py-16">
+      <div className="shell grid gap-8 py-10 lg:grid-cols-[1.2fr_2fr] lg:py-12">
         <div>
           <Link
             href="/#main-content"
@@ -19,16 +19,16 @@ export function SiteFooter() {
             </span>
             HireInPublic
           </Link>
-          <p className="mt-4 max-w-xs text-sm leading-6 text-muted">{footer.tagline}</p>
+          <p className="mt-3 max-w-xs text-sm leading-6 text-muted">{footer.tagline}</p>
         </div>
 
-        <nav aria-label="Footer" className="grid grid-cols-2 gap-8 sm:grid-cols-4">
+        <nav aria-label="Footer" className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           {footer.groups.map((group) => (
             <div key={group.title}>
               <p className="font-mono text-[10px] tracking-[0.16em] text-faint uppercase">
                 {group.title}
               </p>
-              <ul className="mt-4 space-y-3">
+              <ul className="mt-3 space-y-2.5">
                 {group.links.map((link) => (
                   <li key={link.href}>
                     <a

@@ -10,11 +10,9 @@ import { MEETING_DURATIONS } from "@/lib/validation/meeting";
 
 const initialState: MeetingFormState = { status: "idle" };
 
-const secondaryButton =
-  "inline-flex min-h-9 items-center justify-center rounded-xs border border-line-strong px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-60";
+const secondaryButton = "button-compact disabled:cursor-not-allowed disabled:opacity-60";
 
-const dangerButton =
-  "inline-flex min-h-9 items-center justify-center rounded-xs border border-accent/50 px-3 py-1.5 text-xs font-medium text-accent transition-colors hover:bg-accent/10 disabled:cursor-not-allowed disabled:opacity-60";
+const dangerButton = "button-danger disabled:cursor-not-allowed disabled:opacity-60";
 
 function StateMessage({ state }: { state: MeetingFormState }) {
   if (!state.message) return null;

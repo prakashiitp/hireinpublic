@@ -30,7 +30,7 @@ export function SignUpForm({ role }: { role: UserRole }) {
     return (
       <div role="status" className="border border-verified/40 bg-verified/10 p-5">
         <MailCheck aria-hidden="true" className="size-6 text-verified" />
-        <h2 className="mt-3 font-display text-2xl text-ink">Check your inbox</h2>
+        <h2 className="section-title mt-3">Check your inbox</h2>
         <p className="mt-2 text-sm leading-6 text-muted">{state.message}</p>
       </div>
     );

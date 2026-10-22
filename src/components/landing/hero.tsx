@@ -18,14 +18,14 @@ export function Hero() {
         className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-transparent to-canvas"
       />
 
-      <div className="shell relative pt-20 pb-20 text-center sm:pt-24 sm:pb-24 lg:pt-28 lg:pb-28">
+      <div className="shell relative pt-14 pb-14 text-center sm:pt-16 sm:pb-16 lg:pt-20 lg:pb-20">
         <div className="mx-auto flex max-w-3xl flex-col items-center">
-          <span className="inline-flex max-w-full items-center gap-2 rounded-full border border-line bg-surface/80 px-3.5 py-1.5 text-center font-mono text-[10px] tracking-[0.16em] text-muted uppercase backdrop-blur">
+          <span className="inline-flex max-w-full items-center gap-2 rounded-full border border-line bg-surface/80 px-3 py-1 text-center font-mono text-[10px] tracking-[0.16em] text-muted uppercase backdrop-blur">
             <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-accent" />
             {hero.eyebrow}
           </span>
 
-          <h1 className="hero-title mt-8 font-display text-balance text-ink">
+          <h1 className="hero-title mt-5 font-display text-balance text-ink">
             <span className="block">{hero.headline.lead}</span>
             <span className="mt-1 block">
               <span className="relative inline-block">
@@ -38,11 +38,11 @@ export function Hero() {
             </span>
           </h1>
 
-          <p className="mt-7 max-w-2xl text-base leading-7 text-pretty text-muted sm:text-lg sm:leading-8">
+          <p className="mt-5 max-w-2xl text-[15px] leading-7 text-pretty text-muted sm:text-base">
             {hero.subhead}
           </p>
 
-          <div className="mt-9 flex w-full flex-col items-stretch justify-center gap-3 sm:w-auto sm:flex-row sm:items-center">
+          <div className="mt-6 flex w-full flex-col items-stretch justify-center gap-3 sm:w-auto sm:flex-row sm:items-center">
             <ButtonLink href={hero.primaryCta.href} className="w-full sm:w-auto">
               <GitHubMark className="size-4 shrink-0" />
               {hero.primaryCta.label}
@@ -56,7 +56,7 @@ export function Hero() {
             </ButtonLink>
           </div>
 
-          <p className="mt-5 text-xs text-muted">
+          <p className="mt-4 text-xs text-muted">
             {hero.signIn.prompt}{" "}
             <a
               href={hero.signIn.href}
@@ -66,14 +66,14 @@ export function Hero() {
             </a>
           </p>
 
-          <p className="mt-6 font-mono text-[10px] leading-5 tracking-[0.14em] text-faint uppercase">
+          <p className="mt-4 font-mono text-[10px] leading-5 tracking-[0.14em] text-faint uppercase">
             {hero.microcopy}
           </p>
         </div>
 
-        <dl className="mx-auto mt-16 grid max-w-5xl grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line sm:mt-20 sm:grid-cols-4">
+        <dl className="mx-auto mt-10 grid max-w-5xl grid-cols-2 gap-px overflow-hidden rounded-xs border border-line bg-line sm:mt-12 sm:grid-cols-4">
           {hero.pillars.map((pillar) => (
-            <div key={pillar.label} className="bg-surface/80 px-5 py-5 text-left backdrop-blur">
+            <div key={pillar.label} className="bg-surface/80 px-4 py-4 text-left backdrop-blur">
               <dt className="text-sm font-medium text-ink">{pillar.label}</dt>
               <dd className="mt-1 text-xs text-muted">{pillar.note}</dd>
             </div>

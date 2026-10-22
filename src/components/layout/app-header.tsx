@@ -226,7 +226,7 @@ export function AppHeader({ viewer }: { viewer: HeaderViewer }) {
             })}
           </nav>
         ) : (
-          <nav aria-label="Primary" className="hidden items-center gap-6 lg:flex">
+          <nav aria-label="Primary" className="hidden items-center gap-4 lg:flex">
             {navigation.map((item) => (
               <Link
                 key={item.href}
@@ -491,16 +491,10 @@ export function AppHeader({ viewer }: { viewer: HeaderViewer }) {
               </nav>
 
               <div className="mt-6 grid gap-3">
-                <Link
-                  href="/sign-up"
-                  className="inline-flex min-h-11 items-center justify-center rounded-xs bg-accent px-5 py-3 text-sm font-medium text-canvas transition-colors hover:bg-accent-soft"
-                >
+                <Link href="/sign-up" className="button-primary">
                   Create account
                 </Link>
-                <Link
-                  href="/sign-in"
-                  className="inline-flex min-h-11 items-center justify-center rounded-xs border border-line-strong px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
-                >
+                <Link href="/sign-in" className="button-secondary">
                   Sign in
                 </Link>
               </div>

@@ -10,9 +10,8 @@ type ButtonLinkProps = AnchorHTMLAttributes<HTMLAnchorElement> & {
 };
 
 const variants = {
-  primary: "bg-accent text-canvas hover:bg-accent-soft",
-  secondary:
-    "border border-line-strong bg-transparent text-ink hover:border-accent hover:text-accent",
+  primary: "button-primary",
+  secondary: "button-secondary bg-transparent",
 } as const;
 
 export function ButtonLink({
@@ -24,15 +23,7 @@ export function ButtonLink({
   ...props
 }: ButtonLinkProps) {
   return (
-    <a
-      href={href}
-      className={cn(
-        "group inline-flex min-h-11 items-center justify-center gap-2 rounded-xs px-5 py-3 text-center text-sm font-medium transition-colors duration-150",
-        variants[variant],
-        className,
-      )}
-      {...props}
-    >
+    <a href={href} className={cn("group text-center", variants[variant], className)} {...props}>
       {children}
       {showArrow ? (
         <ArrowUpRight

@@ -74,20 +74,15 @@ export default async function ProfileEditorPage({
   if (!profile) {
     return (
       <section className="border-b border-line">
-        <div className="shell py-20">
+        <div className="shell py-10">
           <div className="max-w-2xl">
             <Eyebrow>Your profile</Eyebrow>
-            <h1 className="mt-6 font-display text-4xl leading-tight text-ink sm:text-5xl">
-              Profile unavailable
-            </h1>
-            <p className="mt-5 text-base leading-7 text-muted">
+            <h1 className="page-title mt-6">Profile unavailable</h1>
+            <p className="mt-5 text-sm leading-6 text-muted">
               Your account is signed in, but its profile row could not be loaded. Sign out and sign
               back in, or contact support if this continues.
             </p>
-            <Link
-              href="/candidate"
-              className="mt-8 inline-flex min-h-11 items-center justify-center rounded-xs border border-line-strong px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
-            >
+            <Link href="/candidate" className="button-secondary mt-8">
               Back to account
             </Link>
           </div>
@@ -101,14 +96,12 @@ export default async function ProfileEditorPage({
 
   return (
     <section className="border-b border-line">
-      <div className="shell py-12 sm:py-16">
-        <div className="flex flex-wrap items-start justify-between gap-6">
+      <div className="shell py-8 sm:py-10">
+        <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-2xl">
             <Eyebrow>Candidate profile</Eyebrow>
-            <h1 className="mt-5 font-display text-4xl leading-tight text-ink sm:text-5xl">
-              Edit your profile
-            </h1>
-            <p className="mt-4 max-w-xl text-sm leading-7 text-muted sm:text-base">
+            <h1 className="page-title mt-5">Edit your profile</h1>
+            <p className="mt-4 max-w-xl text-sm leading-6 text-muted sm:text-base">
               This is the information recruiters see when your profile is published. Build it in
               layers: identity, proof of work, then visibility.
             </p>
@@ -116,17 +109,11 @@ export default async function ProfileEditorPage({
 
           <div className="flex flex-wrap gap-3">
             {profile.is_public && profile.handle ? (
-              <Link
-                href={`/${profile.handle}`}
-                className="inline-flex min-h-11 items-center justify-center rounded-xs border border-line-strong px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
-              >
+              <Link href={`/${profile.handle}`} className="button-secondary">
                 View public profile
               </Link>
             ) : null}
-            <Link
-              href="/candidate"
-              className="inline-flex min-h-11 items-center justify-center rounded-xs border border-line-strong px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
-            >
+            <Link href="/candidate" className="button-secondary">
               Back to dashboard
             </Link>
           </div>
@@ -151,15 +138,15 @@ export default async function ProfileEditorPage({
         ) : null}
 
         <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
-          <div className="min-w-0 space-y-8">
+          <div className="min-w-0 space-y-5">
             <GitHubImportCard suggestedUsername={suggestedGitHub} />
 
-            <div className="border border-line bg-surface p-6 sm:p-8">
+            <div className="card">
               <div className="border-b border-line pb-5">
                 <p className="font-mono text-[10px] tracking-[0.16em] text-faint uppercase">
                   Profile details
                 </p>
-                <h2 className="mt-2 font-display text-2xl text-ink">Tell your work story</h2>
+                <h2 className="section-title mt-2">Tell your work story</h2>
                 <p className="mt-2 text-sm leading-6 text-muted">
                   Keep the public version specific. Headlines and about sections work best when they
                   name the work, not just the ambition.
@@ -169,11 +156,8 @@ export default async function ProfileEditorPage({
             </div>
           </div>
 
-          <aside className="space-y-6 lg:sticky lg:top-24">
-            <section
-              aria-labelledby="visibility-heading"
-              className="border border-line bg-surface p-6"
-            >
+          <aside className="space-y-4 lg:sticky lg:top-24">
+            <section aria-labelledby="visibility-heading" className="card">
               <p className="font-mono text-[10px] tracking-[0.16em] text-faint uppercase">
                 Visibility
               </p>
@@ -204,7 +188,7 @@ export default async function ProfileEditorPage({
                     <button
                       type="submit"
                       disabled={!canPublish}
-                      className="inline-flex min-h-10 items-center justify-center rounded-xs bg-accent px-4 py-2 text-sm font-medium text-canvas transition-colors hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-60"
+                      className="button-primary disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       Publish profile
                     </button>
@@ -225,7 +209,7 @@ export default async function ProfileEditorPage({
               ) : null}
             </section>
 
-            <section className="border border-line bg-surface p-6">
+            <section className="card">
               <p className="font-mono text-[10px] tracking-[0.16em] text-faint uppercase">
                 Proof of work
               </p>
@@ -234,15 +218,12 @@ export default async function ProfileEditorPage({
                 Add skills, link them to projects or achievements, and keep private evidence
                 private.
               </p>
-              <Link
-                href="/candidate/evidence"
-                className="mt-5 inline-flex min-h-10 items-center justify-center rounded-xs border border-line-strong px-4 py-2 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
-              >
+              <Link href="/candidate/evidence" className="button-secondary mt-5">
                 Manage evidence
               </Link>
             </section>
 
-            <section className="border border-line bg-raised p-5">
+            <section className="card-raised">
               <p className="text-sm font-medium text-ink">A useful profile checklist</p>
               <ul className="mt-3 space-y-2 text-xs leading-5 text-muted">
                 <li>Claim a clean handle and add a specific headline.</li>

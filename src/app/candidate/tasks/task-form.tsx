@@ -68,7 +68,7 @@ export function TaskForm({
   }
 
   return (
-    <form action={formAction} className="space-y-6">
+    <form action={formAction} className="space-y-4">
       {task ? <input type="hidden" name="id" value={task.id} /> : null}
 
       {state.message ? (
@@ -132,7 +132,7 @@ export function TaskForm({
         <FieldError id="task-description-error" message={state.fieldErrors?.description} />
       </div>
 
-      <div className="grid gap-6 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="task-track" className={labelClass}>
             Career track
@@ -172,7 +172,7 @@ export function TaskForm({
         </div>
       </div>
 
-      <div className="grid gap-6 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="task-status" className={labelClass}>
             Status
@@ -269,7 +269,7 @@ export function TaskForm({
         <button
           type="submit"
           disabled={isPending}
-          className="inline-flex min-h-11 items-center justify-center rounded-xs bg-accent px-5 py-3 text-sm font-medium text-canvas transition-colors hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-60"
+          className="button-primary disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isPending ? "Saving…" : submitLabel}
         </button>

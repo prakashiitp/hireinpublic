@@ -43,7 +43,7 @@ function MeetingCard({ meeting }: { meeting: MeetingView }) {
   const profileHref = handle && meeting.counterparty?.role === "candidate" ? `/${handle}` : null;
 
   return (
-    <li className="border border-line bg-surface p-5 sm:p-6">
+    <li className="card">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="font-display text-xl leading-snug text-ink">
@@ -127,14 +127,14 @@ export async function MeetingsView({ role }: { role: UserRole }) {
 
   return (
     <section className="border-b border-line">
-      <div className="shell py-16 sm:py-20">
-        <div className="flex flex-wrap items-start justify-between gap-6">
+      <div className="shell py-8 sm:py-10">
+        <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-3xl">
             <Eyebrow>Meetings</Eyebrow>
-            <h1 className="mt-6 font-display text-4xl leading-tight text-ink sm:text-5xl">
+            <h1 className="page-title mt-6">
               {isCandidate ? "Requests for your time" : "Your meeting requests"}
             </h1>
-            <p className="mt-5 text-base leading-7 text-muted">
+            <p className="mt-5 text-sm leading-6 text-muted">
               {isCandidate
                 ? "Recruiters can propose a time, but nothing is booked until you accept. You can decline or cancel at any point."
                 : "A candidate must accept before a meeting is booked. If you change an accepted meeting, it goes back to a request."}
@@ -143,40 +143,31 @@ export async function MeetingsView({ role }: { role: UserRole }) {
 
           <div className="flex flex-wrap gap-3">
             {isCandidate ? null : (
-              <Link
-                href="/recruiter/discover"
-                className="inline-flex min-h-11 items-center justify-center rounded-xs border border-line-strong px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
-              >
+              <Link href="/recruiter/discover" className="button-secondary">
                 Find candidates
               </Link>
             )}
-            <Link
-              href={homeHref}
-              className="inline-flex min-h-11 items-center justify-center rounded-xs border border-line-strong px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
-            >
+            <Link href={homeHref} className="button-secondary">
               Back to dashboard
             </Link>
           </div>
         </div>
 
         {visible.length === 0 ? (
-          <div className="mt-10 border border-line bg-surface p-8 sm:p-10">
+          <div className="card mt-10 p-5 sm:p-6">
             <div className="flex items-center gap-3">
               <CalendarClock aria-hidden="true" className="size-5 text-faint" />
-              <h2 className="font-display text-2xl text-ink">
+              <h2 className="section-title">
                 {isCandidate ? "No requests yet" : "No meetings yet"}
               </h2>
             </div>
-            <p className="mt-3 max-w-xl text-sm leading-7 text-muted">
+            <p className="mt-3 max-w-xl text-sm leading-6 text-muted">
               {isCandidate
                 ? "When a recruiter finds your public work record and asks for your time, the request appears here."
                 : "Open a candidate's public work record and propose a time. Nothing is booked until they accept."}
             </p>
             {isCandidate ? null : (
-              <Link
-                href="/recruiter/discover"
-                className="mt-6 inline-flex min-h-11 items-center justify-center rounded-xs bg-accent px-5 py-3 text-sm font-medium text-canvas transition-colors hover:bg-accent-soft"
-              >
+              <Link href="/recruiter/discover" className="button-primary mt-6">
                 Browse candidates
               </Link>
             )}

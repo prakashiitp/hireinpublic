@@ -62,10 +62,7 @@ export function MeetingProposalForm({
     return (
       <div className="mt-5 border border-verified/40 bg-verified/10 px-4 py-4">
         <p className="text-sm leading-6 text-ink">{state.message}</p>
-        <Link
-          href="/recruiter/meetings"
-          className="mt-3 inline-flex min-h-9 items-center justify-center rounded-xs border border-line-strong px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-accent hover:text-accent"
-        >
+        <Link href="/recruiter/meetings" className="button-compact mt-3">
           Open your meetings
         </Link>
       </div>
@@ -138,7 +135,7 @@ export function MeetingProposalForm({
         <button
           type="submit"
           disabled={isPending}
-          className="inline-flex min-h-11 items-center justify-center rounded-xs bg-accent px-5 py-3 text-sm font-medium text-canvas transition-colors hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-60"
+          className="button-primary disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isPending ? "Sending…" : "Send request"}
         </button>

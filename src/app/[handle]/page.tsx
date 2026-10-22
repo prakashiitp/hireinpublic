@@ -78,26 +78,23 @@ function ProfileSection({
   return (
     <section
       id={id}
-      className="scroll-mt-24 border border-line bg-surface p-5 sm:p-8"
+      className="card scroll-mt-24"
       aria-labelledby={id ? `${id}-heading` : undefined}
     >
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-4">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-3">
         <div>
-          <p className="font-mono text-[10px] tracking-[0.16em] text-faint uppercase">{label}</p>
-          <h2
-            id={id ? `${id}-heading` : undefined}
-            className="mt-1 font-display text-2xl leading-tight text-ink sm:text-3xl"
-          >
+          <p className="meta-label">{label}</p>
+          <h2 id={id ? `${id}-heading` : undefined} className="section-title mt-0.5">
             {title}
           </h2>
         </div>
         {typeof count === "number" ? (
-          <span className="border border-line-strong px-2 py-1 font-mono text-[10px] tracking-[0.12em] text-muted uppercase">
+          <span className="border border-line-strong px-2 py-0.5 font-mono text-[10px] tracking-[0.12em] text-muted uppercase">
             {count} public
           </span>
         ) : null}
       </div>
-      <div className="mt-5">{children}</div>
+      <div className="mt-4">{children}</div>
     </section>
   );
 }
@@ -106,8 +103,8 @@ function DetailRow({ label, value }: { label: string; value: string | null }) {
   if (!value) return null;
 
   return (
-    <div className="flex gap-4 py-3 text-sm">
-      <dt className="w-28 shrink-0 text-faint">{label}</dt>
+    <div className="flex gap-3 py-2.5 text-sm">
+      <dt className="w-24 shrink-0 text-faint">{label}</dt>
       <dd className="min-w-0 text-ink">{value}</dd>
     </div>
   );
@@ -208,7 +205,7 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
 
   return (
     <section className="border-b border-line">
-      <div className="shell py-6 sm:py-8">
+      <div className="shell py-5 sm:py-6">
         <div className="mx-auto max-w-6xl">
           <ProfileHero
             variant="public"
@@ -220,13 +217,11 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
             <ProfileHeader profile={profile} />
           </ProfileHero>
 
-          <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
-            <div className="min-w-0 space-y-6">
+          <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
+            <div className="min-w-0 space-y-4">
               {profile.bio ? (
                 <ProfileSection id="about" label="About" title="The work behind the profile">
-                  <p className="text-base leading-8 whitespace-pre-line text-muted">
-                    {profile.bio}
-                  </p>
+                  <p className="text-sm leading-6 whitespace-pre-line text-muted">{profile.bio}</p>
                 </ProfileSection>
               ) : null}
 
@@ -242,27 +237,25 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
                       <article
                         key={project.id}
                         id={`project-${project.id}`}
-                        className="scroll-mt-24 border border-line bg-raised p-5 sm:p-6"
+                        className="card-raised scroll-mt-24"
                       >
                         <div className="flex flex-wrap items-start justify-between gap-3">
-                          <h3 className="font-display text-2xl leading-snug text-ink">
-                            {project.title}
-                          </h3>
+                          <h3 className="card-title">{project.title}</h3>
                           <ProjectStatusBadge status={project.status} />
                         </div>
 
-                        <p className="mt-3 text-sm leading-7 whitespace-pre-line text-muted">
+                        <p className="mt-2 text-sm leading-6 whitespace-pre-line text-muted">
                           {project.summary}
                         </p>
 
                         {project.repository_url || project.demo_url || project.video_url ? (
-                          <div className="mt-5 flex flex-wrap gap-3">
+                          <div className="mt-3 flex flex-wrap gap-2">
                             {project.repository_url ? (
                               <a
                                 href={project.repository_url}
                                 target="_blank"
                                 rel="noreferrer noopener"
-                                className="inline-flex max-w-full items-center gap-2 border border-line-strong px-3 py-2 text-xs break-all text-ink transition-colors hover:border-accent hover:text-accent"
+                                className="inline-flex max-w-full items-center gap-1.5 border border-line-strong px-2.5 py-1.5 text-xs break-all text-ink transition-colors hover:border-accent hover:text-accent"
                               >
                                 <ExternalLink aria-hidden="true" className="size-3.5 shrink-0" />
                                 Repository: {formatWebsiteLabel(project.repository_url)}
@@ -274,7 +267,7 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
                                 href={project.demo_url}
                                 target="_blank"
                                 rel="noreferrer noopener"
-                                className="inline-flex max-w-full items-center gap-2 border border-line-strong px-3 py-2 text-xs break-all text-ink transition-colors hover:border-accent hover:text-accent"
+                                className="inline-flex max-w-full items-center gap-1.5 border border-line-strong px-2.5 py-1.5 text-xs break-all text-ink transition-colors hover:border-accent hover:text-accent"
                               >
                                 <ExternalLink aria-hidden="true" className="size-3.5 shrink-0" />
                                 Demo: {formatWebsiteLabel(project.demo_url)}
@@ -286,7 +279,7 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
                                 href={project.video_url}
                                 target="_blank"
                                 rel="noreferrer noopener"
-                                className="inline-flex max-w-full items-center gap-2 border border-line-strong px-3 py-2 text-xs break-all text-ink transition-colors hover:border-accent hover:text-accent"
+                                className="inline-flex max-w-full items-center gap-1.5 border border-line-strong px-2.5 py-1.5 text-xs break-all text-ink transition-colors hover:border-accent hover:text-accent"
                               >
                                 <ExternalLink aria-hidden="true" className="size-3.5 shrink-0" />
                                 Video: {formatWebsiteLabel(project.video_url)}
@@ -307,21 +300,19 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
                   title="What they can show"
                   count={skills.length}
                 >
-                  <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid gap-3 sm:grid-cols-2">
                     {skills.map((skill) => {
                       const links = evidenceBySkill.get(skill.id) ?? [];
 
                       return (
-                        <article key={skill.id} className="border border-line bg-raised p-5">
+                        <article key={skill.id} className="card-raised">
                           <div className="flex flex-wrap items-start justify-between gap-3">
-                            <h3 className="font-display text-2xl leading-snug text-ink">
-                              {skill.name}
-                            </h3>
+                            <h3 className="card-title">{skill.name}</h3>
                             <EvidenceSourceBadge source={skill.source} />
                           </div>
 
                           {links.length > 0 ? (
-                            <ul className="mt-4 space-y-2 border-t border-line pt-4 text-sm leading-6">
+                            <ul className="mt-3 space-y-1.5 border-t border-line pt-3 text-sm leading-5">
                               {links.map((link) => (
                                 <li
                                   key={`${link.skill_id}-${link.project_id ?? link.achievement_id}`}
@@ -345,7 +336,7 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
                               ))}
                             </ul>
                           ) : (
-                            <p className="mt-4 border-t border-line pt-4 text-sm leading-6 text-muted">
+                            <p className="mt-3 border-t border-line pt-3 text-sm leading-5 text-muted">
                               No public evidence linked yet.
                             </p>
                           )}
@@ -363,7 +354,7 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
                   title="Recent progress"
                   count={tasks.length}
                 >
-                  <ol className="space-y-4">
+                  <ol className="space-y-3">
                     {tasks.map((task) => {
                       const completed = formatPublishedDate(task.completed_at);
                       const target = formatPublishedDate(task.target_date);
@@ -377,30 +368,26 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
                         .join(" · ");
 
                       return (
-                        <li key={task.id} className="border border-line bg-raised p-5">
+                        <li key={task.id} className="card-raised">
                           <div className="flex flex-wrap items-start justify-between gap-3">
-                            <h3 className="font-display text-2xl leading-snug text-ink">
-                              {task.title}
-                            </h3>
+                            <h3 className="card-title">{task.title}</h3>
                             <TaskStatusBadge status={task.status} />
                           </div>
 
                           {meta ? (
-                            <p className="mt-2 text-sm leading-6 text-muted">{meta}</p>
+                            <p className="mt-1.5 text-sm leading-5 text-muted">{meta}</p>
                           ) : null}
 
                           {task.description ? (
-                            <p className="mt-3 text-sm leading-7 whitespace-pre-line text-muted">
+                            <p className="mt-2 text-sm leading-6 whitespace-pre-line text-muted">
                               {task.description}
                             </p>
                           ) : null}
 
                           {task.reflection ? (
-                            <div className="mt-4 border-l-2 border-line pl-4">
-                              <p className="font-mono text-[10px] tracking-[0.14em] text-faint uppercase">
-                                Reflection
-                              </p>
-                              <p className="mt-1 text-sm leading-7 whitespace-pre-line text-muted">
+                            <div className="mt-3 border-l-2 border-line pl-3">
+                              <p className="meta-label">Reflection</p>
+                              <p className="mt-0.5 text-sm leading-6 whitespace-pre-line text-muted">
                                 {task.reflection}
                               </p>
                             </div>
@@ -411,7 +398,7 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
                               href={task.evidence_url}
                               target="_blank"
                               rel="noreferrer noopener"
-                              className="mt-4 inline-flex max-w-full items-center gap-2 border border-line-strong px-3 py-2 text-xs break-all text-ink transition-colors hover:border-accent hover:text-accent"
+                              className="mt-3 inline-flex max-w-full items-center gap-1.5 border border-line-strong px-2.5 py-1.5 text-xs break-all text-ink transition-colors hover:border-accent hover:text-accent"
                             >
                               <ExternalLink aria-hidden="true" className="size-3.5 shrink-0" />
                               Evidence: {formatWebsiteLabel(task.evidence_url)}
@@ -431,7 +418,7 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
                   title="Recognised work"
                   count={achievements.length}
                 >
-                  <div className="grid gap-4">
+                  <div className="grid gap-3">
                     {achievements.map((achievement) => {
                       const issued = formatPublishedDate(achievement.issued_on);
                       const context = [achievement.issuer, issued].filter(Boolean).join(" · ");
@@ -440,22 +427,20 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
                         <article
                           key={achievement.id}
                           id={`achievement-${achievement.id}`}
-                          className="scroll-mt-24 border border-line bg-raised p-5"
+                          className="card-raised scroll-mt-24"
                         >
                           <div className="flex flex-wrap items-start justify-between gap-3">
                             <div>
-                              <h3 className="font-display text-2xl leading-snug text-ink">
-                                {achievement.title}
-                              </h3>
+                              <h3 className="card-title">{achievement.title}</h3>
                               {context ? (
-                                <p className="mt-2 text-sm leading-6 text-muted">{context}</p>
+                                <p className="mt-1 text-sm leading-5 text-muted">{context}</p>
                               ) : null}
                             </div>
                             <EvidenceSourceBadge source={achievement.source} />
                           </div>
 
                           {achievement.description ? (
-                            <p className="mt-3 text-sm leading-7 whitespace-pre-line text-muted">
+                            <p className="mt-2 text-sm leading-6 whitespace-pre-line text-muted">
                               {achievement.description}
                             </p>
                           ) : null}
@@ -465,7 +450,7 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
                               href={achievement.url}
                               target="_blank"
                               rel="noreferrer noopener"
-                              className="mt-4 inline-flex max-w-full items-center gap-2 border border-line-strong px-3 py-2 text-xs break-all text-ink transition-colors hover:border-accent hover:text-accent"
+                              className="mt-3 inline-flex max-w-full items-center gap-1.5 border border-line-strong px-2.5 py-1.5 text-xs break-all text-ink transition-colors hover:border-accent hover:text-accent"
                             >
                               <ExternalLink aria-hidden="true" className="size-3.5 shrink-0" />
                               Evidence: {formatWebsiteLabel(achievement.url)}
@@ -483,8 +468,8 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
               skills.length === 0 &&
               tasks.length === 0 &&
               achievements.length === 0 ? (
-                <div className="border border-line bg-surface p-8 text-center">
-                  <p className="font-display text-2xl text-ink">No public work yet</p>
+                <div className="card p-5 text-center">
+                  <p className="section-title">No public work yet</p>
                   <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted">
                     {displayName} has published their profile but has not made any work public yet.
                   </p>
@@ -492,26 +477,32 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
               ) : null}
             </div>
 
-            <aside className="space-y-6 lg:sticky lg:top-24">
-              <section className="border border-line bg-surface p-6">
-                <p className="font-mono text-[10px] tracking-[0.16em] text-faint uppercase">
-                  Profile details
-                </p>
+            <aside className="space-y-4 lg:sticky lg:top-20">
+              <section className="card">
+                <p className="meta-label">Profile details</p>
 
-                <div className="mt-4 grid grid-cols-3 gap-2 border-b border-line pb-4">
+                <div className="mt-3 grid grid-cols-3 gap-2 border-b border-line pb-3">
                   <div>
-                    <p className="font-display text-2xl text-ink">{profile.project_count ?? 0}</p>
-                    <p className="mt-1 text-[10px] tracking-[0.1em] text-faint uppercase">
+                    <p className="font-display text-xl leading-none text-ink">
+                      {profile.project_count ?? 0}
+                    </p>
+                    <p className="mt-1 font-mono text-[10px] tracking-[0.1em] text-faint uppercase">
                       Projects
                     </p>
                   </div>
                   <div>
-                    <p className="font-display text-2xl text-ink">{profile.skill_count ?? 0}</p>
-                    <p className="mt-1 text-[10px] tracking-[0.1em] text-faint uppercase">Skills</p>
+                    <p className="font-display text-xl leading-none text-ink">
+                      {profile.skill_count ?? 0}
+                    </p>
+                    <p className="mt-1 font-mono text-[10px] tracking-[0.1em] text-faint uppercase">
+                      Skills
+                    </p>
                   </div>
                   <div>
-                    <p className="font-display text-2xl text-ink">{profile.task_count ?? 0}</p>
-                    <p className="mt-1 text-[10px] tracking-[0.1em] text-faint uppercase">
+                    <p className="font-display text-xl leading-none text-ink">
+                      {profile.task_count ?? 0}
+                    </p>
+                    <p className="mt-1 font-mono text-[10px] tracking-[0.1em] text-faint uppercase">
                       Updates
                     </p>
                   </div>
@@ -531,11 +522,9 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
                 </dl>
 
                 {interests.length > 0 ? (
-                  <div className="border-t border-line pt-4">
-                    <p className="font-mono text-[10px] tracking-[0.14em] text-faint uppercase">
-                      Interests
-                    </p>
-                    <div className="mt-3 flex flex-wrap gap-2">
+                  <div className="border-t border-line pt-3">
+                    <p className="meta-label">Interests</p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
                       {interests.map((interest) => (
                         <span
                           key={interest}

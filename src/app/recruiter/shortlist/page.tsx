@@ -38,30 +38,22 @@ export default async function ShortlistPage({
 
   return (
     <section className="border-b border-line">
-      <div className="shell py-16 sm:py-20">
-        <div className="flex flex-wrap items-start justify-between gap-6">
+      <div className="shell py-8 sm:py-10">
+        <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-3xl">
             <Eyebrow>For recruiters</Eyebrow>
-            <h1 className="mt-6 font-display text-4xl leading-tight text-ink sm:text-5xl">
-              Your shortlist
-            </h1>
-            <p className="mt-5 text-base leading-7 text-muted">
+            <h1 className="page-title mt-6">Your shortlist</h1>
+            <p className="mt-5 text-sm leading-6 text-muted">
               Candidates you saved while browsing public work records. Notes are private to your
               account — the candidate can never read them, and they never affect how anyone ranks.
             </p>
           </div>
 
           <div className="flex flex-wrap gap-3">
-            <Link
-              href="/recruiter/discover"
-              className="inline-flex min-h-11 items-center justify-center rounded-xs border border-line-strong px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
-            >
+            <Link href="/recruiter/discover" className="button-secondary">
               Find candidates
             </Link>
-            <Link
-              href="/recruiter"
-              className="inline-flex min-h-11 items-center justify-center rounded-xs border border-line-strong px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
-            >
+            <Link href="/recruiter" className="button-secondary">
               Back to dashboard
             </Link>
           </div>
@@ -85,20 +77,17 @@ export default async function ShortlistPage({
         </div>
 
         {entries.length === 0 ? (
-          <div className="mt-5 border border-line bg-surface p-8 sm:p-10">
+          <div className="card mt-5 p-5 sm:p-6">
             <div className="flex items-center gap-3">
               <Bookmark aria-hidden="true" className="size-5 text-faint" />
-              <h3 className="font-display text-2xl text-ink">Nothing saved yet</h3>
+              <h3 className="section-title">Nothing saved yet</h3>
             </div>
-            <p className="mt-3 max-w-xl text-sm leading-7 text-muted">
+            <p className="mt-3 max-w-xl text-sm leading-6 text-muted">
               Open any public work record from discovery and choose{" "}
               <span className="text-ink">Save to shortlist</span> to keep it here with your own
               private notes.
             </p>
-            <Link
-              href="/recruiter/discover"
-              className="mt-6 inline-flex min-h-11 items-center justify-center rounded-xs bg-accent px-5 py-3 text-sm font-medium text-canvas transition-colors hover:bg-accent-soft"
-            >
+            <Link href="/recruiter/discover" className="button-primary mt-6">
               Find candidates
             </Link>
           </div>
@@ -113,10 +102,10 @@ export default async function ShortlistPage({
               const meta = [track, level, workModes].filter(Boolean).join(" · ");
 
               return (
-                <li key={entry.id} className="border border-line bg-surface p-5 sm:p-6">
+                <li key={entry.id} className="card">
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="min-w-0">
-                      <h3 className="font-display text-2xl leading-snug text-ink">
+                      <h3 className="card-title">
                         {summary ? (
                           <Link
                             href={`/${entry.candidateHandle}`}
@@ -142,10 +131,7 @@ export default async function ShortlistPage({
 
                     <div className="flex flex-wrap items-center gap-2">
                       {summary ? (
-                        <Link
-                          href={`/${entry.candidateHandle}`}
-                          className="inline-flex min-h-9 items-center justify-center rounded-xs border border-line-strong px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-accent hover:text-accent"
-                        >
+                        <Link href={`/${entry.candidateHandle}`} className="button-compact">
                           Open profile
                         </Link>
                       ) : null}
@@ -153,10 +139,7 @@ export default async function ShortlistPage({
                       <form action={removeFromShortlist}>
                         <input type="hidden" name="handle" value={entry.candidateHandle} />
                         <input type="hidden" name="returnTo" value="/recruiter/shortlist" />
-                        <button
-                          type="submit"
-                          className="inline-flex min-h-9 items-center justify-center rounded-xs border border-accent/50 px-3 py-1.5 text-xs font-medium text-accent transition-colors hover:bg-accent/10"
-                        >
+                        <button type="submit" className="button-danger">
                           Remove
                         </button>
                       </form>

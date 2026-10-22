@@ -27,11 +27,11 @@ export function MeetingPanel({
 
   if (!signedIn) {
     return (
-      <aside className="border border-line bg-surface p-5 sm:p-6">
+      <aside className="card">
         <p className="font-mono text-[10px] tracking-[0.14em] text-faint uppercase">
           Request a meeting
         </p>
-        <p className="mt-3 max-w-lg text-sm leading-7 text-muted">
+        <p className="mt-3 max-w-lg text-sm leading-6 text-muted">
           <Link
             href="/sign-in"
             className="text-ink underline-offset-4 transition-colors hover:text-accent hover:underline"
@@ -49,7 +49,7 @@ export function MeetingPanel({
     const confirmed = active.status === "accepted";
 
     return (
-      <section className="border border-line bg-surface p-5 sm:p-6">
+      <section className="card">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <p className="font-mono text-[10px] tracking-[0.14em] text-faint uppercase">
             Your meeting request
@@ -77,10 +77,7 @@ export function MeetingPanel({
             : `Waiting for ${displayName} to respond. You can change the time or cancel while it is open.`}
         </p>
 
-        <Link
-          href="/recruiter/meetings"
-          className="mt-4 inline-flex min-h-9 items-center justify-center rounded-xs border border-line-strong px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-accent hover:text-accent"
-        >
+        <Link href="/recruiter/meetings" className="button-compact mt-4">
           Manage this request
         </Link>
       </section>
@@ -88,11 +85,11 @@ export function MeetingPanel({
   }
 
   return (
-    <section className="border border-line bg-surface p-5 sm:p-6">
+    <section className="card">
       <p className="font-mono text-[10px] tracking-[0.14em] text-faint uppercase">
         Propose a meeting
       </p>
-      <p className="mt-3 max-w-xl text-sm leading-7 text-muted">
+      <p className="mt-3 max-w-xl text-sm leading-6 text-muted">
         Send {displayName} a time and agenda. It stays a request until they accept, and either side
         can cancel later.
       </p>

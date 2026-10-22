@@ -54,10 +54,7 @@ function StatusControls({ task, label }: { task: OwnTask; label: TaskStatus }) {
     <form action={setTaskStatus}>
       <input type="hidden" name="id" value={task.id} />
       <input type="hidden" name="status" value={label} />
-      <button
-        type="submit"
-        className="inline-flex min-h-9 items-center justify-center rounded-xs border border-line-strong px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-accent hover:text-accent"
-      >
+      <button type="submit" className="button-compact">
         {label === "todo" ? "Reopen" : label === "in_progress" ? "Start" : "Mark complete"}
       </button>
     </form>
@@ -97,20 +94,15 @@ export default async function TasksPage({
   if (!profile) {
     return (
       <section className="border-b border-line">
-        <div className="shell py-20">
+        <div className="shell py-10">
           <div className="max-w-2xl">
             <Eyebrow>Tasks</Eyebrow>
-            <h1 className="mt-6 font-display text-4xl leading-tight text-ink sm:text-5xl">
-              Profile unavailable
-            </h1>
-            <p className="mt-5 text-base leading-7 text-muted">
+            <h1 className="page-title mt-6">Profile unavailable</h1>
+            <p className="mt-5 text-sm leading-6 text-muted">
               Your account is signed in, but its profile row could not be loaded. Sign out and sign
               back in, or contact support if this continues.
             </p>
-            <Link
-              href="/candidate"
-              className="mt-8 inline-flex min-h-11 items-center justify-center rounded-xs border border-line-strong px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
-            >
+            <Link href="/candidate" className="button-secondary mt-8">
               Back to account
             </Link>
           </div>
@@ -131,12 +123,12 @@ export default async function TasksPage({
 
   return (
     <section className="border-b border-line">
-      <div className="shell py-16 sm:py-20">
-        <div className="flex flex-wrap items-start justify-between gap-6">
+      <div className="shell py-8 sm:py-10">
+        <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-3xl">
             <Eyebrow>Work log</Eyebrow>
-            <h1 className="mt-6 font-display text-4xl leading-tight text-ink sm:text-5xl">Tasks</h1>
-            <p className="mt-5 text-base leading-7 text-muted">
+            <h1 className="page-title mt-6">Tasks</h1>
+            <p className="mt-5 text-sm leading-6 text-muted">
               Track what you are working on from To do to Completed. Tasks are public by default and
               appear in your profile work log while the profile is published. Untick{" "}
               <span className="text-ink">Show in my public work log</span> to hide one.
@@ -145,18 +137,12 @@ export default async function TasksPage({
 
           <div className="flex flex-wrap gap-3">
             {profile.is_public && profile.handle ? (
-              <Link
-                href={`/${profile.handle}`}
-                className="inline-flex min-h-11 items-center justify-center rounded-xs border border-line-strong px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
-              >
+              <Link href={`/${profile.handle}`} className="button-secondary">
                 View public profile
               </Link>
             ) : null}
 
-            <Link
-              href="/candidate"
-              className="inline-flex min-h-11 items-center justify-center rounded-xs border border-line-strong px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
-            >
+            <Link href="/candidate" className="button-secondary">
               Back to account
             </Link>
           </div>
@@ -187,10 +173,7 @@ export default async function TasksPage({
           </p>
         ) : null}
 
-        <section
-          aria-labelledby="new-task-heading"
-          className="mt-10 border border-line bg-surface p-6"
-        >
+        <section aria-labelledby="new-task-heading" className="card mt-10">
           <h2 id="new-task-heading" className="text-xl font-medium text-ink">
             Add a task
           </h2>
@@ -210,11 +193,11 @@ export default async function TasksPage({
         </div>
 
         {tasks.length === 0 ? (
-          <p className="mt-5 border border-line bg-surface p-5 text-sm leading-6 text-muted">
+          <p className="card mt-5 text-sm leading-6 text-muted">
             No tasks yet. Add one above to start your public work log.
           </p>
         ) : (
-          <div className="mt-5 space-y-10">
+          <div className="mt-5 space-y-4">
             {TASK_STATUS_ORDER.map((statusValue) => {
               const group = tasksByStatus.get(statusValue) ?? [];
 
@@ -240,17 +223,11 @@ export default async function TasksPage({
                         .join(" · ");
 
                       return (
-                        <article
-                          key={task.id}
-                          id={`task-${task.id}`}
-                          className="scroll-mt-24 border border-line bg-surface p-5 sm:p-6"
-                        >
+                        <article key={task.id} id={`task-${task.id}`} className="card scroll-mt-24">
                           <div className="flex flex-wrap items-start justify-between gap-4">
                             <div>
                               <div className="flex flex-wrap items-center gap-3">
-                                <h4 className="font-display text-2xl leading-snug text-ink">
-                                  {task.title}
-                                </h4>
+                                <h4 className="card-title">{task.title}</h4>
                                 <TaskStatusBadge status={task.status} />
                               </div>
                               <p className="mt-2 text-xs text-muted">
@@ -268,10 +245,7 @@ export default async function TasksPage({
                                   name="isPublic"
                                   value={task.is_public ? "false" : "true"}
                                 />
-                                <button
-                                  type="submit"
-                                  className="inline-flex min-h-9 items-center justify-center rounded-xs border border-line-strong px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-accent hover:text-accent"
-                                >
+                                <button type="submit" className="button-compact">
                                   {task.is_public ? "Make private" : "Make public"}
                                 </button>
                               </form>

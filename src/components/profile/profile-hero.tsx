@@ -7,22 +7,22 @@ type ProfileHeroVariant = "workspace" | "public";
 
 const heroVariants = {
   workspace: {
-    cover: "h-20",
+    cover: "h-16 sm:h-20",
     gradient:
       "bg-[linear-gradient(120deg,color-mix(in_oklab,var(--color-accent)_20%,transparent),transparent_60%,color-mix(in_oklab,var(--color-verified)_12%,transparent))]",
-    avatarOffset: "-top-10 sm:-top-12",
-    avatar: "size-20 sm:size-24",
-    initials: "text-3xl",
-    content: "pt-12 sm:pt-14",
+    avatarOffset: "-top-8 sm:-top-10",
+    avatar: "size-16 sm:size-20",
+    initials: "text-2xl",
+    content: "pt-10 sm:pt-12",
   },
   public: {
-    cover: "h-20 sm:h-28",
+    cover: "h-20 sm:h-24",
     gradient:
       "bg-[linear-gradient(120deg,color-mix(in_oklab,var(--color-accent)_22%,transparent),transparent_55%,color-mix(in_oklab,var(--color-verified)_14%,transparent))]",
-    avatarOffset: "-top-12 sm:-top-14",
-    avatar: "size-24 shadow-[0_12px_40px_-16px_rgba(0,0,0,0.8)] sm:size-28",
-    initials: "text-4xl",
-    content: "pt-14 sm:pt-0 sm:pl-32",
+    avatarOffset: "-top-10 sm:-top-12",
+    avatar: "size-20 shadow-[0_12px_40px_-16px_rgba(0,0,0,0.8)] sm:size-24",
+    initials: "text-3xl",
+    content: "pt-12 sm:pt-0 sm:pl-28",
   },
 } as const;
 
@@ -63,7 +63,7 @@ export function ProfileHero({
         <div aria-hidden="true" className="hero-grid absolute inset-0 opacity-50" />
       </div>
 
-      <div className="px-5 pb-6 sm:px-8 sm:pb-8">
+      <div className="px-4 pb-5 sm:px-6 sm:pb-6">
         <div className="relative">
           <div className={cn("absolute left-0 z-10", styles.avatarOffset)}>
             {avatarUrl ? (
@@ -71,8 +71,8 @@ export function ProfileHero({
               <img
                 src={avatarUrl}
                 alt={avatarAlt}
-                width={112}
-                height={112}
+                width={96}
+                height={96}
                 referrerPolicy="no-referrer"
                 className={cn("shrink-0 border-4 border-surface object-cover", styles.avatar)}
               />
@@ -113,8 +113,8 @@ type WorkspaceProfileHeroProps = {
 };
 
 const actionRows = {
-  lg: "lg:flex-row lg:items-end lg:justify-between lg:gap-5 lg:pt-0 lg:pl-28",
-  xl: "xl:flex-row xl:items-end xl:justify-between xl:gap-5 xl:pt-0 xl:pl-28",
+  lg: "lg:flex-row lg:items-end lg:justify-between lg:gap-4 lg:pt-0 lg:pl-24",
+  xl: "xl:flex-row xl:items-end xl:justify-between xl:gap-4 xl:pt-0 xl:pl-24",
 } as const;
 
 const actionGroups = {
@@ -142,15 +142,15 @@ export function WorkspaceProfileHero({
       name={name}
       fallback={fallback}
       className={className}
-      contentClassName={cn("flex flex-col gap-4", actionRows[actionsBreakpoint])}
+      contentClassName={cn("flex flex-col gap-3", actionRows[actionsBreakpoint])}
       footer={footer}
     >
       <div className="min-w-0">
-        <p className="font-mono text-[10px] tracking-[0.14em] text-faint uppercase">{eyebrow}</p>
-        <h1 className="mt-1 font-display text-3xl leading-tight break-words text-ink sm:text-4xl">
+        <p className="meta-label">{eyebrow}</p>
+        <h1 className="mt-1 font-display text-2xl leading-tight tracking-[-0.02em] break-words text-ink sm:text-3xl">
           {title}
         </h1>
-        <p className="mt-1 max-w-xl text-sm leading-6 text-muted">{description}</p>
+        <p className="mt-1 max-w-xl text-sm leading-5 text-muted">{description}</p>
       </div>
 
       <div className={cn("flex flex-wrap gap-2", actionGroups[actionsBreakpoint])}>{actions}</div>

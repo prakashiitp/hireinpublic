@@ -89,7 +89,7 @@ export function ProfileForm({ profile }: { profile: OwnProfile }) {
   }
 
   return (
-    <form action={formAction} className="mt-6 space-y-8">
+    <form action={formAction} className="mt-6 space-y-5">
       {state.message ? (
         <p
           role={state.status === "error" ? "alert" : "status"}
@@ -103,7 +103,7 @@ export function ProfileForm({ profile }: { profile: OwnProfile }) {
         </p>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-5 border border-line bg-raised p-5">
+      <div className="card-raised flex flex-wrap items-center gap-5">
         {values.avatarUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- validated external https URL.
           <img
@@ -126,9 +126,7 @@ export function ProfileForm({ profile }: { profile: OwnProfile }) {
           <p className="font-mono text-[9px] tracking-[0.14em] text-faint uppercase">
             Profile preview
           </p>
-          <p className="mt-1 truncate font-display text-2xl text-ink">
-            {values.displayName || "Your name"}
-          </p>
+          <p className="section-title mt-1 truncate">{values.displayName || "Your name"}</p>
           <p className="mt-1 line-clamp-2 text-sm leading-6 text-muted">
             {values.headline || "Add a headline that names the work you do."}
           </p>
@@ -138,7 +136,7 @@ export function ProfileForm({ profile }: { profile: OwnProfile }) {
         </span>
       </div>
 
-      <div className="grid gap-6 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="handle" className={labelClass}>
             Handle
@@ -229,7 +227,7 @@ export function ProfileForm({ profile }: { profile: OwnProfile }) {
         <FieldError id="bio-error" message={state.fieldErrors?.bio} />
       </div>
 
-      <div className="grid gap-6 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="location" className={labelClass}>
             Location
@@ -296,7 +294,7 @@ export function ProfileForm({ profile }: { profile: OwnProfile }) {
         <FieldError id="avatarUrl-error" message={state.fieldErrors?.avatarUrl} />
       </div>
 
-      <div className="grid gap-6 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="primaryTrack" className={labelClass}>
             Primary track
@@ -453,7 +451,7 @@ export function ProfileForm({ profile }: { profile: OwnProfile }) {
         <button
           type="submit"
           disabled={isPending}
-          className="inline-flex min-h-11 items-center justify-center rounded-xs bg-accent px-5 py-3 text-sm font-medium text-canvas transition-colors hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-60"
+          className="button-primary disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isPending ? "Saving…" : "Save changes"}
         </button>

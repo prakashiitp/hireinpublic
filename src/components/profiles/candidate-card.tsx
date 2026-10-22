@@ -14,7 +14,7 @@ function Stat({ label, value }: { label: string; value: number }) {
   return (
     <div className="min-w-0">
       <dt className="font-mono text-[9px] tracking-[0.12em] text-faint uppercase">{label}</dt>
-      <dd className="mt-0.5 font-display text-lg leading-none text-ink">{value}</dd>
+      <dd className="mt-0.5 font-display text-base leading-none text-ink">{value}</dd>
     </div>
   );
 }
@@ -44,7 +44,7 @@ export function CandidateCard({
   return (
     <Link
       href={`/${candidate.handle}`}
-      className="group relative flex aspect-square flex-col justify-between gap-3 overflow-hidden rounded-2xl border border-line bg-surface p-4 transition-colors duration-150 hover:border-accent sm:p-5"
+      className="group relative flex aspect-[5/4] min-h-[13.5rem] flex-col justify-between gap-2.5 overflow-hidden rounded-xs border border-line bg-surface p-3.5 transition-colors duration-150 hover:border-accent sm:p-4"
     >
       <div
         aria-hidden="true"
@@ -61,12 +61,12 @@ export function CandidateCard({
             height={44}
             loading="lazy"
             referrerPolicy="no-referrer"
-            className="size-11 shrink-0 rounded-full border border-line object-cover"
+            className="size-10 shrink-0 rounded-full border border-line object-cover"
           />
         ) : (
           <span
             aria-hidden="true"
-            className="grid size-11 shrink-0 place-items-center rounded-full border border-accent/40 bg-accent/10 font-mono text-xs text-accent"
+            className="grid size-10 shrink-0 place-items-center rounded-full border border-accent/40 bg-accent/10 font-mono text-xs text-accent"
           >
             {getInitials(candidate.display_name ?? candidate.handle)}
           </span>
@@ -100,16 +100,16 @@ export function CandidateCard({
       </div>
 
       <div className="min-w-0">
-        <p className="truncate font-display text-lg leading-tight text-ink">{name}</p>
+        <p className="truncate font-display text-base leading-tight text-ink sm:text-lg">{name}</p>
         <p className="mt-0.5 truncate font-mono text-[10px] tracking-[0.1em] text-faint">
           @{candidate.handle}
         </p>
         {candidate.headline ? (
-          <p className="mt-2 line-clamp-2 text-xs leading-5 text-muted">{candidate.headline}</p>
+          <p className="mt-1.5 line-clamp-2 text-xs leading-5 text-muted">{candidate.headline}</p>
         ) : null}
       </div>
 
-      <div className="space-y-3">
+      <div className="space-y-2.5">
         {meta ? (
           <p className="truncate font-mono text-[9px] tracking-[0.1em] text-faint uppercase">
             {meta}
@@ -133,7 +133,7 @@ export function CandidateCard({
           ) : null}
         </div>
 
-        <dl className="flex items-center gap-4 border-t border-line pt-3">
+        <dl className="flex items-center gap-4 border-t border-line pt-2.5">
           <Stat label="Projects" value={candidate.project_count} />
           <Stat label="Skills" value={candidate.skill_count} />
           <Stat label="Tasks" value={candidate.task_count} />

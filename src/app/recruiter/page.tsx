@@ -32,7 +32,7 @@ function first(value: string | string[] | undefined): string | undefined {
 
 function Metric({ label, value, hint }: { label: string; value: string | number; hint?: string }) {
   return (
-    <div className="border border-line bg-surface p-5">
+    <div className="card">
       <p className="font-mono text-[10px] tracking-[0.14em] text-faint uppercase">{label}</p>
       <p className="mt-2 truncate font-display text-3xl leading-none text-ink">{value}</p>
       {hint ? <p className="mt-2 text-xs leading-5 text-muted">{hint}</p> : null}
@@ -56,7 +56,7 @@ export default async function RecruiterDashboardPage({
 
   return (
     <section className="border-b border-line">
-      <div className="shell py-10 sm:py-14">
+      <div className="shell py-5 sm:py-6">
         <div className="mx-auto max-w-6xl">
           <Eyebrow>Recruiter workspace</Eyebrow>
 
@@ -135,15 +135,15 @@ export default async function RecruiterDashboardPage({
             />
           </div>
 
-          <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
-            <div className="space-y-6">
-              <section className="border border-line bg-surface p-6 sm:p-8">
+          <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+            <div className="space-y-4">
+              <section className="card">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <p className="font-mono text-[10px] tracking-[0.14em] text-faint uppercase">
                       Hiring pipeline
                     </p>
-                    <h2 className="mt-2 font-display text-2xl text-ink">Recent shortlist</h2>
+                    <h2 className="section-title mt-2">Recent shortlist</h2>
                   </div>
                   <Link
                     href="/recruiter/shortlist"
@@ -163,10 +163,7 @@ export default async function RecruiterDashboardPage({
                       Open a candidate&apos;s public work record and add them to your shortlist when
                       their evidence fits the role.
                     </p>
-                    <Link
-                      href="/recruiter/discover"
-                      className="mt-4 inline-flex min-h-10 items-center justify-center rounded-xs border border-line-strong px-4 py-2 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
-                    >
+                    <Link href="/recruiter/discover" className="button-secondary mt-4">
                       Browse candidates
                     </Link>
                   </div>
@@ -233,9 +230,9 @@ export default async function RecruiterDashboardPage({
                 )}
               </section>
 
-              <section className="border border-line bg-surface p-6 sm:p-8">
-                <h2 className="font-display text-2xl text-ink">Hiring tools</h2>
-                <p className="mt-2 text-sm leading-7 text-muted">
+              <section className="card">
+                <h2 className="section-title">Hiring tools</h2>
+                <p className="mt-2 text-sm leading-6 text-muted">
                   Keep the pipeline moving without losing the evidence behind each decision.
                 </p>
                 <div className="mt-5 grid gap-3 sm:grid-cols-2">
@@ -311,9 +308,9 @@ export default async function RecruiterDashboardPage({
               </section>
             </div>
 
-            <aside className="space-y-6 lg:sticky lg:top-24">
-              <section className="border border-line bg-surface p-6">
-                <h2 className="font-display text-2xl text-ink">Next meeting</h2>
+            <aside className="space-y-4 lg:sticky lg:top-24">
+              <section className="card">
+                <h2 className="section-title">Next meeting</h2>
                 {dashboard.meetings.next ? (
                   <div className="mt-4">
                     <p className="font-medium text-ink">{dashboard.meetings.next.title}</p>
@@ -324,10 +321,7 @@ export default async function RecruiterDashboardPage({
                       <CalendarClock aria-hidden="true" className="size-4 text-faint" />
                       <MeetingTime iso={dashboard.meetings.next.startsAt} />
                     </p>
-                    <Link
-                      href="/recruiter/meetings"
-                      className="mt-5 inline-flex min-h-10 items-center justify-center rounded-xs border border-line-strong px-4 py-2 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
-                    >
+                    <Link href="/recruiter/meetings" className="button-secondary mt-5">
                       Manage meetings
                     </Link>
                   </div>
@@ -337,17 +331,14 @@ export default async function RecruiterDashboardPage({
                       No confirmed meetings yet. A request is only booked after the candidate
                       accepts.
                     </p>
-                    <Link
-                      href="/recruiter/meetings"
-                      className="mt-4 inline-flex min-h-10 items-center justify-center rounded-xs border border-line-strong px-4 py-2 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
-                    >
+                    <Link href="/recruiter/meetings" className="button-secondary mt-4">
                       View requests
                     </Link>
                   </div>
                 )}
               </section>
 
-              <section className="border border-line bg-raised p-5">
+              <section className="card-raised">
                 <p className="text-sm font-medium text-ink">Candidate privacy</p>
                 <p className="mt-2 text-xs leading-5 text-muted">
                   Shortlist notes are never shown to candidates. Meeting requests stay pending until

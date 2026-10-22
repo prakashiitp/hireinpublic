@@ -164,33 +164,24 @@ export default async function CandidatesDiscoveryPage({
 
   return (
     <section className="border-b border-line">
-      <div className="shell py-16 sm:py-20">
-        <div className="flex flex-wrap items-end justify-between gap-6">
+      <div className="shell py-8 sm:py-10">
+        <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-3xl">
             <Eyebrow>For recruiters</Eyebrow>
-            <h1 className="mt-6 font-display text-4xl leading-tight text-ink sm:text-5xl">
-              Find candidates by what they&apos;ve built.
-            </h1>
-            <p className="mt-5 text-base leading-7 text-muted">
+            <h1 className="page-title mt-6">Find candidates by what they&apos;ve built.</h1>
+            <p className="mt-5 text-sm leading-6 text-muted">
               Search by stack, the role you are hiring for, career track, experience, work
               arrangement and availability. Every match is a public work record — open it to inspect
               the projects and the evidence behind each skill.
             </p>
           </div>
 
-          <Link
-            href={cta.href}
-            className="inline-flex min-h-11 items-center justify-center rounded-xs border border-line-strong px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
-          >
+          <Link href={cta.href} className="button-secondary">
             {cta.label}
           </Link>
         </div>
 
-        <form
-          action={basePath}
-          method="get"
-          className="mt-10 border border-line bg-surface p-5 sm:p-6"
-        >
+        <form action={basePath} method="get" className="card mt-10">
           <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
             <div className="lg:col-span-2">
               <label
@@ -361,17 +352,11 @@ export default async function CandidatesDiscoveryPage({
             </div>
 
             <div className="flex flex-wrap items-end gap-3 lg:col-span-3">
-              <button
-                type="submit"
-                className="inline-flex min-h-11 items-center justify-center rounded-xs bg-accent px-5 py-3 text-sm font-medium text-canvas transition-colors hover:bg-accent-soft"
-              >
+              <button type="submit" className="button-primary">
                 Search
               </button>
               {hasFilters ? (
-                <Link
-                  href={basePath}
-                  className="inline-flex min-h-11 items-center justify-center rounded-xs border border-line-strong px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
-                >
+                <Link href={basePath} className="button-secondary">
                   Clear all
                 </Link>
               ) : null}
@@ -393,11 +378,11 @@ export default async function CandidatesDiscoveryPage({
         </div>
 
         {candidates.length === 0 ? (
-          <div className="mt-6 border border-line bg-surface p-8 sm:p-10">
-            <h2 className="font-display text-2xl text-ink">
+          <div className="card mt-6 p-5 sm:p-6">
+            <h2 className="section-title">
               {page > 1 ? "No more candidates here" : "No candidates match these filters"}
             </h2>
-            <p className="mt-3 max-w-xl text-sm leading-7 text-muted">
+            <p className="mt-3 max-w-xl text-sm leading-6 text-muted">
               {page > 1
                 ? "You may have reached the end of the results."
                 : hasFilters
@@ -405,17 +390,11 @@ export default async function CandidatesDiscoveryPage({
                   : "Published profiles will appear here as candidates share their work."}
             </p>
             {previousHref ? (
-              <Link
-                href={previousHref}
-                className="mt-5 inline-flex min-h-11 items-center justify-center rounded-xs border border-line-strong px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
-              >
+              <Link href={previousHref} className="button-secondary mt-5">
                 Previous page
               </Link>
             ) : hasFilters ? (
-              <Link
-                href={basePath}
-                className="mt-5 inline-flex min-h-11 items-center justify-center rounded-xs border border-line-strong px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
-              >
+              <Link href={basePath} className="button-secondary mt-5">
                 Clear filters
               </Link>
             ) : null}

@@ -39,21 +39,19 @@ export function AccountSettingsView({
 
   return (
     <section className="border-b border-line">
-      <div className="shell py-16 sm:py-20">
+      <div className="shell py-8 sm:py-10">
         <div className="max-w-3xl">
           <Eyebrow>Account settings</Eyebrow>
 
-          <h1 className="mt-6 font-display text-4xl leading-tight text-ink sm:text-5xl">
-            Account settings
-          </h1>
+          <h1 className="page-title mt-6">Account settings</h1>
 
-          <p className="mt-5 max-w-xl text-sm leading-7 text-muted sm:text-base">
+          <p className="mt-5 max-w-xl text-sm leading-6 text-muted sm:text-base">
             {isCandidate
               ? "Manage the account behind your public record. Everything else is managed from your candidate workspace."
               : "Manage the account behind your recruiter workspace. Your profile, shortlist and meetings are private."}
           </p>
 
-          <dl className="mt-8 grid gap-4 border border-line bg-surface p-5 sm:grid-cols-2 sm:p-6">
+          <dl className="card mt-8 grid gap-4 sm:grid-cols-2 sm:p-6">
             <div>
               <dt className="font-mono text-[10px] tracking-[0.14em] text-faint uppercase">
                 Signed in as
@@ -72,18 +70,12 @@ export function AccountSettingsView({
           </dl>
 
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link
-              href={homeHref}
-              className="inline-flex min-h-11 items-center justify-center rounded-xs border border-line-strong px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
-            >
+            <Link href={homeHref} className="button-secondary">
               Back to dashboard
             </Link>
 
             {isCandidate && handle && profile.is_public ? (
-              <Link
-                href={`/${handle}`}
-                className="inline-flex min-h-11 items-center justify-center rounded-xs border border-line-strong px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent"
-              >
+              <Link href={`/${handle}`} className="button-secondary">
                 View public profile
               </Link>
             ) : null}
@@ -94,9 +86,9 @@ export function AccountSettingsView({
               Danger zone
             </p>
 
-            <h2 className="mt-3 font-display text-2xl text-ink sm:text-3xl">Delete account</h2>
+            <h2 className="section-title mt-3 sm:text-3xl">Delete account</h2>
 
-            <p className="mt-4 max-w-2xl text-sm leading-7 text-muted">
+            <p className="mt-4 max-w-2xl text-sm leading-6 text-muted">
               This permanently deletes your HireInPublic account and everything attached to it. It
               also removes records that point at your profile. No other account is changed.
             </p>

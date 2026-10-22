@@ -17,11 +17,11 @@ export function SectionHeading({
   return (
     <div className={cn("max-w-3xl", className)}>
       <Eyebrow>{eyebrow}</Eyebrow>
-      <h2 className="mt-5 font-display text-4xl leading-[1.02] tracking-[-0.03em] text-balance text-ink sm:text-5xl lg:text-6xl">
+      <h2 className="mt-3 font-display text-3xl leading-[1.08] tracking-[-0.03em] text-balance text-ink sm:text-4xl">
         {title}
       </h2>
       {description ? (
-        <p className="mt-6 max-w-2xl text-base leading-7 text-pretty text-muted sm:text-lg sm:leading-8">
+        <p className="mt-3 max-w-2xl text-sm leading-6 text-pretty text-muted sm:text-[15px] sm:leading-7">
           {description}
         </p>
       ) : null}

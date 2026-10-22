@@ -6,27 +6,27 @@ import { recruiters } from "@/content/landing";
 export function RecruitersSection() {
   return (
     <section id="recruiters" className="scroll-mt-24 border-b border-line bg-canvas-soft">
-      <div className="shell py-20 sm:py-24 lg:py-32">
+      <div className="shell py-10 sm:py-12 lg:py-16">
         <SectionHeading
           eyebrow={recruiters.eyebrow}
           title={recruiters.heading}
           description={recruiters.intro}
         />
 
-        <ul className="mt-14 grid gap-px border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-8 grid gap-px border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
           {recruiters.items.map((item) => (
-            <li key={item.title} className="bg-surface p-6 sm:p-7">
+            <li key={item.title} className="bg-surface p-4 sm:p-5">
               <div className="flex items-start justify-between gap-4">
                 <h3 className="text-lg font-medium text-ink">{item.title}</h3>
                 <StatusTag status={item.status} />
               </div>
-              <p className="mt-3 text-sm leading-7 text-muted">{item.body}</p>
+              <p className="mt-3 text-sm leading-6 text-muted">{item.body}</p>
             </li>
           ))}
         </ul>
 
-        <div className="mt-10 flex flex-col gap-4 border-t border-line pt-8 sm:flex-row sm:items-center sm:justify-between">
-          <p className="max-w-xl text-sm leading-7 text-muted">
+        <div className="mt-6 flex flex-col gap-4 border-t border-line pt-8 sm:flex-row sm:items-center sm:justify-between">
+          <p className="max-w-xl text-sm leading-6 text-muted">
             Start with candidate discovery today. Shortlists, hiring pipelines and team tools are
             next on the roadmap.
           </p>

@@ -24,64 +24,60 @@ export function ProfileHeader({ profile }: { profile: PublicProfile }) {
     <header className="min-w-0">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          {profile.handle ? (
-            <p className="font-mono text-[10px] tracking-[0.16em] text-faint uppercase">
-              @{profile.handle}
-            </p>
-          ) : null}
+          {profile.handle ? <p className="meta-label">@{profile.handle}</p> : null}
 
-          <h1 className="mt-2 font-display text-4xl leading-tight break-words text-ink sm:text-5xl">
+          <h1 className="mt-1.5 font-display text-3xl leading-tight tracking-[-0.025em] break-words text-ink sm:text-4xl">
             {displayName}
           </h1>
 
           {profile.headline ? (
-            <p className="mt-3 max-w-2xl text-base leading-7 text-muted sm:text-lg">
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted sm:text-base">
               {profile.headline}
             </p>
           ) : null}
         </div>
 
         {availability ? (
-          <span className="shrink-0 border border-verified/40 bg-verified/10 px-3 py-1.5 text-xs font-medium text-verified">
+          <span className="shrink-0 border border-verified/40 bg-verified/10 px-2.5 py-1 text-xs font-medium text-verified">
             {availability}
           </span>
         ) : null}
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted">
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted sm:text-sm">
         {profile.location ? (
           <span className="inline-flex items-center gap-1.5">
-            <MapPin aria-hidden="true" className="size-4 text-faint" />
+            <MapPin aria-hidden="true" className="size-3.5 text-faint" />
             {profile.location}
           </span>
         ) : null}
 
         {track ? (
-          <span className="border border-line-strong px-2.5 py-1 font-mono text-[10px] tracking-[0.14em] uppercase">
+          <span className="border border-line-strong px-2 py-0.5 font-mono text-[10px] tracking-[0.14em] uppercase">
             {track}
           </span>
         ) : null}
 
         {experienceLevel ? (
-          <span className="border border-line-strong bg-raised px-2.5 py-1 font-mono text-[10px] tracking-[0.14em] uppercase">
+          <span className="border border-line-strong bg-raised px-2 py-0.5 font-mono text-[10px] tracking-[0.14em] uppercase">
             {experienceLevel}
           </span>
         ) : null}
 
         {workModes ? (
           <span className="inline-flex items-center gap-1.5">
-            <Laptop aria-hidden="true" className="size-4 text-faint" />
+            <Laptop aria-hidden="true" className="size-3.5 text-faint" />
             {workModes}
           </span>
         ) : null}
       </div>
 
       {targetRoles.length > 0 ? (
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="mt-3 flex flex-wrap gap-1.5">
           {targetRoles.map((role) => (
             <span
               key={role}
-              className="border border-accent/40 bg-accent/5 px-2.5 py-1 text-xs text-ink"
+              className="border border-accent/40 bg-accent/5 px-2 py-0.5 text-[11px] text-ink"
             >
               {formatTargetRole(role)}
             </span>
@@ -89,13 +85,13 @@ export function ProfileHeader({ profile }: { profile: PublicProfile }) {
         </div>
       ) : null}
 
-      <div className="mt-5 flex flex-wrap items-center gap-3">
+      <div className="mt-4 flex flex-wrap items-center gap-2.5">
         {profile.website_url ? (
           <a
             href={profile.website_url}
             target="_blank"
             rel="noreferrer noopener"
-            className="inline-flex max-w-full items-center gap-2 border border-line-strong px-3 py-2 text-xs break-all text-ink transition-colors hover:border-accent hover:text-accent"
+            className="inline-flex max-w-full items-center gap-2 border border-line-strong px-2.5 py-1.5 text-xs break-all text-ink transition-colors hover:border-accent hover:text-accent"
           >
             <ExternalLink aria-hidden="true" className="size-3.5 shrink-0" />
             {formatWebsiteLabel(profile.website_url)}
